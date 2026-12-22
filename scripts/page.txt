@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FabCheck · CVD 박막 분석</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#181d33;font:15px/1.6 "Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.035em;word-break:keep-all}header{background:white;border-bottom:1px solid #e3e6ee}.wrap,main{width:min(1160px,92%);margin:auto}.row,.wrap,nav,.brand{display:flex;align-items:center;gap:14px}.row{justify-content:space-between;flex-wrap:wrap}.wrap{height:74px;gap:65px}.brand{font:bold 25px Arial;letter-spacing:-1.1px;gap:9px}button,select,input{font:inherit;letter-spacing:inherit;border:1px solid #dce0eb;background:white;color:inherit;border-radius:9px;padding:9px 14px;cursor:pointer}button{font-weight:600}button:hover,select:hover{border-color:#665af5;color:#5145d9}nav{height:100%;gap:30px}nav button{height:100%;padding:0 5px;background:none;color:#697087;border:0;border-radius:0;border-bottom:3px solid transparent}nav .active{color:#5848ed;border-color:currentColor}.demo{margin-left:auto;font-size:13px;color:#60677f}.demo:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#17b38d}
+main{padding:34px 0 55px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-.06em}h2{font-size:19px}h3{font-size:17px}small,.muted,footer{color:#69738a;font-size:13px}.grid{display:grid;grid-template-columns:1.23fr 1fr;gap:22px;margin-top:24px}.stack{display:flex;flex-direction:column;gap:20px}.card,article{background:white;border:1px solid #e2e5ef;box-shadow:0 3px 8px #26386604;border-radius:18px;padding:25px 28px}.chip{font-size:13px;font-weight:600;background:#ffeded;color:#c42a41;border-radius:7px;padding:4px 10px}.stats{display:flex;margin:22px 0 10px;border-top:1px solid #edf0f6;padding-top:18px}.stats>div{flex:1;text-align:center}.stats>div+div{border-left:1px solid #e7e9f1}strong{display:block;font-size:24px;letter-spacing:-.04em}strong span{font-size:15px;font-weight:500}.red{color:#dc394d}.map{position:relative;width:min(100%,354px);margin:16px auto 18px}canvas{display:block;width:100%}#tip{position:absolute;pointer-events:none;background:#161b30ed;color:white;padding:4px 10px;border-radius:6px;transform:translate(-50%,-120%);white-space:nowrap}.scale{max-width:375px;margin:auto;font-size:12px;color:#59637c}.scale div:first-child{height:9px;border-radius:8px;background:linear-gradient(90deg,#314bc6,#178ffe,#17d7dc,#89e599,#f8e65d,#ff953a,#ef3946);margin-bottom:5px}.cause{display:grid;grid-template-columns:106px 1fr 55px;align-items:center;gap:12px;margin-top:22px;font-size:14px}.cause b{text-align:right;font:600 16px "Segoe UI"}.bar{background:#eff1f8;border-radius:20px;height:11px}.bar i{display:block;background:#ada8fb;border-radius:20px;height:100%}.first i{background:#6151ec}.first b,.purple{color:#5645df}.recommend{background:linear-gradient(118deg,#f1f0ff,#e9ebff);border-color:#dad8ff;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:13px}.recommend h2{font-size:24px;margin-top:6px}.recommend p{color:#48516c;font-size:14px}.primary,.primary:hover,.selected{background:#594bea;color:white;border:1px solid transparent}.primary:hover{background:#4538cf}.primary{padding:12px 18px}.recommend .row{justify-content:start;gap:24px}.recommend b{margin-left:6px;color:#232740;font-size:16px}footer{text-align:center;margin:22px 0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:15px 0}td{text-align:left;padding:12px;border-bottom:1px solid #e4e7ef}tr:first-child{background:#f3f5fb;font-weight:bold}td:first-child{min-width:100px}article{max-width:900px;margin:20px auto;padding:5%}article h2{font-size:26px}article h2:not(:first-child){margin-top:48px;border-top:1px solid #ddd;padding-top:32px}article h3{margin-top:28px;color:#5144cb}article p,#sim p{margin-top:10px;line-height:1.85}#sim .card{margin-top:20px}input{width:95px}#sim select{max-width:100%}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}#sim td:last-child{white-space:nowrap}#sim .stats{margin-bottom:20px}[hidden]{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.wrap{gap:22px}nav{gap:10px}.card{padding:20px}.grid,.stack{gap:15px}}
+@media(max-width:660px){.wrap{height:auto;flex-wrap:wrap;gap:10px;padding-top:15px}nav{order:3;width:100%;justify-content:space-between;height:45px}main{padding-top:18px}h1{font-size:24px}h2{font-size:17px}.card{padding:17px}.cause{grid-template-columns:96px 1fr 48px;gap:7px}strong{font-size:20px}small{font-size:12px}.stats>div{min-width:0}.stats{flex-wrap:wrap}.recommend .row{gap:12px}td{padding:8px}table{min-width:470px}#sim .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}#sim .stats>div{border:0}select{padding:8px}article h2{font-size:21px}}
+@media print{header,button,footer,#docs>.row{display:none}main,article{margin:0;padding:0;width:100%;border:none}tr,.card{break-inside:avoid}.scroll{overflow:visible}body{background:white;print-color-adjust:exact}}
+</style>
+<header><div class="wrap"><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#594bea"/><g fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 13 18 7 30 13 18 19Z M6 19 18 25 30 19" /><path d="m19 27 4 4 9-10" stroke="#594bea" stroke-width="6"/><path d="m19 26 4 4 8-9"/></g></svg>FabCheck</div><nav><button onclick="go(0)">공정 분석</button><button onclick="go(1)">점검 시뮬레이션</button><button onclick="go(2)">기획안</button></nav><div class="demo">합성 데이터 데모</div></div></header>
+<main>
+<section>
+<div class="row"><div><h1>CVD 박막 불균일 분석</h1><p class="muted">SiO₂ 박막 · 300 mm 웨이퍼 · 목표 두께 97–103 nm</p></div>
+<div class="row"><select aria-label="Lot 및 챔버" id="lot" onchange="draw()"><option>LOT-0248 · 챔버 B</option><option>LOT-0312 · 챔버 D</option></select><select aria-label="웨이퍼" id="wafer" onchange="draw()"><option>웨이퍼 01</option><option>웨이퍼 02</option><option>웨이퍼 03</option></select></div></div>
+<div class="grid">
+<div class="card"><div class="row"><h2>웨이퍼 두께 분포</h2><span class="chip">불균일도 초과</span></div>
+<div class="stats"><div><small>평균 두께</small><strong id="mean"></strong></div><div><small>불균일도 (NU)</small><strong class="red" id="nu"></strong></div><div><small>측정 지점</small><strong>49 <span>개</span></strong></div></div>
+<div class="map"><canvas width="800" height="800" aria-label="49개 지점의 합성 두께 지도"></canvas><div id="tip" hidden></div></div>
+<div class="scale"><div></div><div class="row"><span>92 nm</span><span>96</span><span>100</span><span>104</span><span>108 nm</span></div></div>
+</div>
+<div class="stack"><div class="card"><div class="row"><h2>원인별 추정 확률</h2><small>기획안 가정값</small></div><div id="causes"></div></div>
+<div class="card recommend"><div><h3 class="purple">✧ &nbsp;첫 점검 추천</h3><h2>가스 공급 제어</h2></div>
+<p>히터보다 원인 확률은 낮지만 점검 시간이 75분 짧습니다. 가스 공급부터 확인하면 기대 총점검비가 가장 낮습니다.</p>
+<div class="row muted"><span>정지 시간<b>15분</b></span><span>점검비<b>35만 원</b></span></div>
+<button class="primary" onclick="go(1)">점검 시뮬레이션 열기 &nbsp; →</button></div></div></div>
+<footer>예시 지도에서 측정점을 선택하면 두께를 확인할 수 있습니다. 추천은 분당 정지 손실 1만 원을 기준으로 합니다.</footer>
+</section>
+<section hidden id="sim"><div class="row"><h1>점검 시뮬레이션</h1><button aria-label="초기화" onclick="resetSim()">↺ &nbsp; 초기화</button></div>
+<p class="muted">기획안의 단일 원인 예시 · 각 점검은 해당 원인을 정확히 판별하며 마지막 후보도 점검합니다.</p>
+<div class="card"><div class="row"><h2>점검 현황</h2><label>분당 정지 손실 &nbsp;<input id="loss" type="number" min="0" max="10000" step="0.1" value="1" onchange="refresh()"> 만 원</label></div><div id="results" aria-live="polite"></div></div>
+<div class="card"><h2>전략별 남은 기대비용</h2><div id="strategies" class="scroll"></div><p class="muted">각 단계에 도달할 확률에 해당 점검비를 곱해 합산합니다. 이미 지출한 비용은 제외합니다.</p></div>
+<div class="card"><h2>점검 이력</h2><div id="historyList"></div></div>
+<footer>모의 결과는 이 화면에서만 유지됩니다. 필수 점검과 안전 절차는 별도로 준수해야 합니다.</footer></section>
+<section hidden id="docs"><div class="row"><h1>FabCheck 기획안</h1><div><button onclick="doc(0)">요약 기획안</button> <button onclick="doc(1)">상세 기획안</button> <button onclick="print()">인쇄</button></div></div>DOCUMENTS</section>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+function go(i){
+ document.querySelectorAll('section').forEach((s,j)=>s.hidden=i!==j)
+ document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j))
+ scrollTo(0,0)
+}
+function doc(i){
+ for(let j=0;j<2;j++){
+  $('doc'+j).hidden=i!==j
+  document.querySelectorAll('#docs button')[j].classList.toggle('selected',i===j)
+ }
+}
+const cv=document.querySelector('canvas'),ctx=cv.getContext('2d')
+const colors=['314bc6','178ffe','17d7dc','89e599','f8e65d','ff953a','ef3946'].map(c=>c.match(/../g).map(v=>parseInt(v,16)))
+let pts=[]
+function draw(){
+ $('tip').hidden=true
+ const k=$('lot').selectedIndex*3+$('wafer').selectedIndex
+ const field=(x,y)=>1-2*(x*x+y*y)+(.18+.035*k)*Math.sin(4*x+k)*Math.cos(4*y-k)+.13*Math.sin(5*y+2*x+k)+.06*Math.sin(9*x-6*y)+k*.09*y
+ pts=[[0,0]]
+ ;[8,16,24].forEach((n,j)=>{
+  for(let i=0;i<n;i++)pts.push([.31*(j+1)*Math.cos(2*Math.PI*i/n),.31*(j+1)*Math.sin(2*Math.PI*i/n)])
+ })
+ const vals=pts.map(p=>field(...p)),lo=Math.min(...vals),hi=Math.max(...vals)
+ const norm=v=>2*(v-lo)/(hi-lo)-1
+ const shift=k?0:-vals.reduce((s,v)=>s+norm(v),0)/vals.reduce((s,v)=>s+1-norm(v)**2,0)
+ const value=(x,y)=>{const u=norm(field(x,y));return 100+(8-k*.6)*(u+shift*(1-u*u))}
+ const avg=pts.reduce((a,p)=>a+value(...p),0)/49
+ $('mean').innerHTML=avg.toFixed(1)+' <span>nm</span>'
+ $('nu').innerHTML=((8-k*.6)/avg*100).toFixed(1)+' <span>%</span>'
+ const im=ctx.createImageData(800,800)
+ for(let j=0;j<800;j++)for(let i=0;i<800;i++){
+  const x=(i-400)/394,y=(j-400)/394
+  if(x*x+y*y>1||Math.hypot(x,y-1)<.041)continue
+  let a=Math.max(0,Math.min(5.999,(value(x,y)-92)*.375)),b=Math.floor(a),h=(j*800+i)*4
+  for(let l=0;l<3;l++)im.data[h+l]=colors[b][l]+(a-b)*(colors[b+1][l]-colors[b][l])
+  im.data[h+3]=255
+ }
+ ctx.putImageData(im,0,0)
+ for(const p of pts){
+  p.push(value(...p))
+  ctx.beginPath();ctx.arc(400+p[0]*394,400+p[1]*394,6.7,0,Math.PI*2)
+  ctx.fillStyle='#17213d80';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke()
+ }
+}
+cv.onpointermove=cv.onclick=e=>{
+ const r=cv.getBoundingClientRect(),x=((e.clientX-r.left)/r.width*800-400)/394,y=((e.clientY-r.top)/r.height*800-400)/394
+ const p=pts.find(([a,b])=>Math.hypot(a-x,b-y)<.11),t=$('tip')
+ t.hidden=!p
+ if(p){t.style.left=50+p[0]*42+'%';t.style.top=50+p[1]*49+'%';t.textContent=p[2].toFixed(2)+' nm'}
+}
+cv.onpointerleave=()=>$('tip').hidden=true
+</script>
+<script>
+const items=[['히터',40,90,100],['가스 공급 제어',30,15,20],['샤워헤드',15,120,150],['압력 제어',10,20,10],['계측기',5,5,5]].map(([name,p,time,fee],id)=>({name,p,time,fee,id}))
+$('causes').innerHTML=items.map((a,i)=>'<div class="cause '+(i?'':'first')+'">'+a.name+'<div class="bar"><i style="width:'+a.p*2.5+'%"></i></div><b>'+a.p+'%</b></div>').join('')
+let log=[],rate=1
+const fmt=n=>Number(n.toFixed(2)).toLocaleString('ko-KR'),cost=a=>a.fee+rate*a.time
+function resetSim(){log=[];$('loss').value=1;refresh()}
+function record(status){
+ const a=items[Number($('choice').value)]
+ log.push({...a,status,paid:cost(a),rate})
+ refresh()
+}
+function refresh(){
+ rate=Math.max(0,Math.min(10000,Number($('loss').value)||0))
+ $('loss').value=rate
+ const left=items.filter(a=>!log.some(b=>b.id===a.id&&b.status==='정상')),total=left.reduce((s,a)=>s+a.p,0)
+ const solved=log.find(a=>a.status==='이상'),hold=log.at(-1)?.status==='보류'
+ const cheap=[...left].sort((a,b)=>cost(a)-cost(b)),best=[...left].sort((a,b)=>cost(a)/a.p-cost(b)/b.p)
+ function expected(arr){
+  let p=total,sum=0
+  for(const a of arr){sum+=cost(a)*p;p-=a.p}
+  return sum/total
+ }
+ const stats=[['누적 점검비',fmt(log.reduce((s,a)=>s+a.paid,0))+'만 원'],['누적 정지 시간',log.reduce((s,a)=>s+a.time,0)+'분'],['남은 기대비용',solved||!total?'—':fmt(expected(best))+'만 원']]
+ let html='<div class="stats">'+stats.map(([n,v])=>'<div><small>'+n+'</small><strong>'+v+'</strong></div>').join('')+'</div>'
+ if(solved){
+  html+='<h2 class="purple">'+solved.name+' 이상 확인 · 점검 종료</h2>'+(solved.id===1?'<p>조치 비용은 미산정이며 점검비와 별도로 검토합니다.</p>ACTIONS':'<p>해당 원인의 조치 기준은 기획안에 제시되지 않았습니다.</p>')
+ }else if(!total)html+='<h2>미해결 · 모든 후보가 제외되었습니다.</h2>'
+ else{
+  html+='<h2 class="purple">'+(hold?'판정 보류 · 추가 확인 후 점검을 선택하세요':'다음 추천 · '+best[0].name)+'</h2><p>점검비 대비 원인 확률이 높은 순으로 추천합니다. 보류하면 비용과 시간만 누적되며 후보는 유지됩니다.</p><div class="buttons"><select aria-label="점검 항목" id="choice" onchange="enableResults()">'+(hold?'<option value="">점검 항목 선택</option>':'')+best.map(a=>'<option value="'+a.id+'">'+a.name+' · '+(100*a.p/total).toFixed(1)+'% · '+a.time+'분 · '+fmt(cost(a))+'만 원</option>').join('')+'</select>'+['정상','이상','보류'].map((s,i)=>'<button class="'+(i?'':'primary')+'" onclick="record(this.textContent)">'+s+'</button>').join('')+'</div>'
+ }
+ $('results').innerHTML=html
+ enableResults()
+ $('strategies').innerHTML=solved||!total?'<p>점검이 종료되었습니다.</p>':'<table><tr><td>전략</td><td>점검 순서</td><td>기대비용</td></tr>'+[left,cheap,best].map((arr,i)=>'<tr class="'+(i===2?'purple':'')+'"><td>'+['발생 확률순','단건 비용순','기대비용 최소'][i]+'</td><td>'+arr.map(a=>a.name).join(' → ')+'</td><td><b>'+fmt(expected(arr))+'만 원</b></td></tr>').join('')+'</table>'
+ $('historyList').innerHTML=log.length?log.map((a,i)=>'<p>'+(i+1)+'. '+a.name+' · <b>'+a.status+'</b> · '+a.time+'분 · 직접비 '+a.fee+'만 원 + 정지 손실 '+fmt(a.rate*a.time)+'만 원 = '+fmt(a.paid)+'만 원</p>').join('')+'<button style="margin-top:15px" onclick="log.pop();refresh()">마지막 기록 취소</button>':'<p class="muted">기록된 점검이 없습니다.</p>'
+}
+function enableResults(){document.querySelectorAll('#results button').forEach(b=>b.disabled=$('choice').value==='')}
+go(0);doc(0);draw();refresh()
+</script>
+</html>

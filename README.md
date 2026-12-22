@@ -41,3 +41,18 @@ ___(누구)의 ___ 문제를 ___로 푼다
 ## 규칙
 - API 키, 비밀번호는 절대 올리지 않습니다. `.env`에만 쓰고, `.env`는 `.gitignore`에 들어 있습니다.
 - 기능 하나 = 브랜치 하나 = PR 하나. `main`에 바로 올리지 않고 PR로 합칩니다(Day4부터).
+
+## FabCheck 시제품
+
+- 저장소를 내려받고 [FabCheck.html](prototype/FabCheck.html)을 브라우저로 열면 점검 순서와 비용을 비교할 수 있습니다. 화면은 자체 예시로 작동하며 CSV를 자동으로 불러오지 않습니다.
+- [기획안 HTML](prototype/FabCheck_기획안.html) · [요약 원본](docs/1-plan/FabCheck_요약기획안.docx) · [상세 원본](docs/1-plan/FabCheck_상세기획안.docx)
+- [CVD 합성 데이터 설명](data/README.md) · [샘플 CSV](data/sample/) · [전체 데이터 ZIP](data/CVD.zip)
+
+### HTML 다시 만들기
+
+저장소 최상위 폴더에서 Python 3로 아래 명령을 순서대로 실행합니다. 기획안 두 문서와 화면 템플릿을 읽어 기존 HTML 두 파일을 덮어씁니다. 화면 수정은 `scripts/page.txt`에서 합니다. 문서의 표나 문단 순서를 바꾸면 `scripts/build.py`의 참조 위치도 확인하세요.
+
+~~~sh
+python -B scripts/build.py
+python -B scripts/extract.py
+~~~
