@@ -2,7 +2,7 @@
 
 > **문서 성격**: 기존 v2 관련 문서(`04-realistic-scenario-v2.md`, `fabcheck-scenario-report-v2.md`, `fabcheck-scenario-report-v2.html`, `FabCheck_v2_시나리오_보고서.md`)를 하나로 통합한 **v2 단일 기준 문서(Source of Truth)**입니다.  
 > **읽는 법**: 비전공자·평가자는 **Part 1과 Part 5(출처·한계·용어 정리)**를 중심으로, 4~6단계 연동 및 기술 검증이 필요한 팀원은 **Part 2~4**를 참고하시면 됩니다. 기본 공정 물리·문헌 근거(R0~R6)는 [FabCheck v1 통합 시나리오 명세서](FabCheck_v1_통합_시나리오_명세서.md)를 계승하며, v1 파일과 데이터는 일절 수정하지 않고 별도 파이프라인(`*_v2.py`, `data/generated/v2/`)으로 분리 구축했습니다.  
-> **검증 상태**: `seed = 20260402`, 전체 단위 테스트 **24 / 24 OK** (v1 14개 + v2 10개).
+> **검증 상태**: `seed = 20260402`, 전체 단위 테스트 **28 / 28 OK** (v1 14개 + v2 10개 + v2 9-시나리오 직접 분류 4개).
 
 ## 목차
 
@@ -19,6 +19,7 @@
   - [3.1 누수 방지 전처리 (32개 입력 피처)](#31-누수-방지-전처리-32개-입력-피처)
   - [3.2 Track 1 (`v2_noisy_single`, test 288건) 세부 검증](#32-track-1-v2_noisy_single-test-288건-세부-검증)
   - [3.3 Track 2 (`v2_multi_cause`, test 360건) 세부 검증](#33-track-2-v2_multi_cause-test-360건-세부-검증)
+  - [3.4 Track 3 (`v2_nine_scenario`, 공식 9개 시나리오 직접 분류 · val 360건 검증)](#34-track-3-v2_nine_scenario-공식-9개-시나리오-직접-분류--val-360건-검증)
 - [Part 4. 4~6단계 팀원 연동 인터페이스 및 재현 방법](#part-4-46단계-팀원-연동-인터페이스-및-재현-방법)
 - [Part 5. 데이터 출처, 한계점 및 비전공자용 용어 정리](#part-5-데이터-출처-한계점-및-비전공자용-용어-정리)
 
@@ -51,6 +52,7 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 | :--- | :--- | :--- | :--- | :--- |
 | **Track 1 (`v2_noisy_single`)** | 단일 6종 `1,440건` (`train 864 / val 288 / test 288`) | 문헌 범위 센서 드리프트 + 공정 센서 9열 약 15% 결측 | **v1과 동일한 16열 CSV 스키마 유지** (코드 무수정 즉시 교체 가능) | `initial_probabilities_v2_noisy_single.csv`, `model_artifact_v2_noisy_single.json` |
 | **Track 2 (`v2_multi_cause`)** | 단일 6종 `1,440건` + 복합 3쌍 `360건` = **`1,800건`** (`train 1,080 / val 360 / test 360`) | `noisy_fab` + 복합 3쌍(`M01`~`M03`) + Noisy-OR 우도 + 독립 `sigmoid` 멀티라벨 확률 | 원인별 독립 확률 `p_C01`~`p_C05` + `p_C00_normal` 출력 (다중 원인 추천·종료 조건 확장용) | `initial_probabilities_v2_multi_cause.csv`, `model_artifact_v2_multi_cause.json` |
+| **Track 3 (`v2_nine_scenario`)** | Track 2와 동일한 **`1,800건`** (`train 1,080 / val 360 / test 360`) | 공식 9개 시나리오(`C00`~`C05`, `M01`~`M03`) 직접 softmax 다중분류 + 물리 교호작용 68피처 + `val` Temperature Scaling (`test` 360건 미평가 보존) | 9개 시나리오 확률 합 = `1.0` (`p_C00`~`p_M03`) + 불량 8시나리오 조건부 확률 합 = `1.0` (멀티라벨 변환 방식과 `val` 비교·최종 선정용) | `initial_probabilities_v2_nine_scenario.csv`, `model_artifact_v2_nine_scenario.json`, `model_validation_report_v2_nine_scenario.json` |
 
 > **의도적 제외 범위**: 미확인 원인(`C99`)과 3개 이상 동시 발생(전체 32개 부분집합)은 라벨 희소성과 검증 산만도를 막기 위해 v2에서 명시적으로 제외했습니다.
 
@@ -157,6 +159,23 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 - **`M03` (`C01 + C05`)**: **`0.8333`** — 외곽 박막화(`C01`)와 광학 편향(`C05`)이 중첩되나, 반복 계측 편차(`repeat_meas_std_nm`)와 온도 센서로 상당 부분 분리됩니다.
 - **`M02` (`C01 + C02`)**: **`0.7917`** — 두 원인 모두 방사형 외곽 박막화를 유발하고 온도·유량 센서 드리프트·결측이 겹쳐 가장 어려운 조합입니다.
 
+### 3.4 Track 3 (`v2_nine_scenario`, 공식 9개 시나리오 직접 분류 · val 360건 검증)
+
+기존 멀티라벨 모델(`v2_multi_cause`)을 그대로 유지한 채, 별도 스크립트(`scripts/train_nine_scenario_model_v2.py`)로 공식 9개 시나리오(`C00`~`C05`, `M01`~`M03`)를 직접 분류하고 9개 확률 합이 `1.0`이 되도록 보정하는 모델입니다. 멀티라벨→9개 결합확률 변환 방식과 동일한 `val`(360건)에서 공정 비교한 뒤 최종 모델을 선정할 수 있도록 **`test` 분할 360건은 라벨 평가를 수행하지 않고 보존**했습니다(`test_evaluated: false`).
+
+- **후보 비교 및 최종 선정 (`val`, 360건)**: 선형 L2 다항 로지스틱 회귀(32피처, `val` Log-Loss `0.0751`), 물리 교호작용 L2 다항 로지스틱 회귀(68피처, `val` Log-Loss **`0.0529`**), 랜덤 포레스트(80트리, `val` Log-Loss `0.1767`)를 비교해 **물리 교호작용 L2 다항 로지스틱 회귀(`T = 0.2500`)**를 최종 채택했습니다.
+- **식별자 누수 점검 (`chamber + slot`, `val`)**: 정확도 `0.1333`, Log-Loss `2.1535`, 평균 엔트로피 `3.1069 bits`로 Prior Baseline과 완전히 동일해 식별자 누수가 없음을 확인했습니다.
+
+| 지표 (`val` 360건, 최종 선택 모델) | 보정 전 (`val_raw`) | 보정 후 (`val_calibrated`, `T=0.25`) | 개선 효과 |
+| :--- | :---: | :---: | :--- |
+| **Accuracy (전체 / 단일 / 복합)** | `0.9806` (`0.9826` / `0.9722`) | **`0.9806`** (`0.9826` / `0.9722`) | 단일·복합 모두 고른 분류 정확도 |
+| **Macro F1** | `0.9792` | **`0.9792`** | 9개 시나리오 균형 성능 |
+| **Log-Loss (NLL)** | `0.2185` | **`0.0529`** | 보정 후 확률 손실 `75.8%` 감소 |
+| **Multiclass Brier Score** | `0.0813` | **`0.0327`** | 보정 후 확률 오차 `59.8%` 감소 |
+| **Top-label ECE** | `0.1452` | **`0.0149`** | 보정 후 보정 오차 `89.7%` 감소 |
+| **Classwise ECE (9클래스 평균)** | `0.0337` | **`0.0062`** | 전 시나리오 개별 보정 오차 `0.0006~0.0126` |
+| **평균 엔트로피 (bits)** | `0.8642` | **`0.0765`** | 9클래스 분포 불확실성 |
+
 ---
 
 ## Part 4. 4~6단계 팀원 연동 인터페이스 및 재현 방법
@@ -169,7 +188,11 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
    - 열: `case_id, split, scenario_id, is_compound, predicted_causes, p_C00_normal, p_C01, p_C02, p_C03, p_C04, p_C05, total_entropy_bits, top_features`
    - **주의 (데이터 누수 방지)**: `scenario_id`, `is_compound`는 평가·분석 편의용으로 병기된 정답 열이므로 **4단계 추론·검사 추천 엔진의 입력으로 절대 사용하지 말고**, 추론 시에는 확률 열(`p_C00_normal`, `p_C01`~`p_C05`)만 참조하세요.
    - 단건 실시간 추론: `train_cause_model_v2.predict_case_v2_multi(feature_dict, artifact)`
-3. **v1 폴더 교체 호환 열 (`cause_id`)**: `data/generated/v2/`의 `truth.csv`, `likelihood.csv`, `splits.csv`는 모두 `scenario_id`와 동일한 값의 v1 호환 열 `cause_id`를 함께 제공하므로, 4~6단계 팀원이 데이터 경로를 `data/generated/`에서 `data/generated/v2/`로 교체할 때 `KeyError: 'cause_id'` 없이 연동할 수 있습니다.
+3. **`data/generated/v2/initial_probabilities_v2_nine_scenario.csv`** (`1,800행`, 22열, 정답 열 배제)
+   - 열: `case_id, split, predicted_scenario, entropy_bits, p_C00..p_M03, p_C01_fault..p_M03_fault, top_features`
+   - 9개 시나리오 확률(`p_C00`~`p_M03`) 합 = `1.0`, 불량 8시나리오 조건부 확률(`p_C01_fault`~`p_M03_fault`) 합 = `1.0` (`likelihood.csv`의 9개 `scenario_id`/`cause_id`와 1:1 대응).
+   - 단건 실시간 추론: `train_nine_scenario_model_v2.predict_case_v2_nine_scenario(feature_dict, artifact)`
+4. **v1 폴더 교체 호환 열 (`cause_id`)**: `data/generated/v2/`의 `truth.csv`, `likelihood.csv`, `splits.csv`는 모두 `scenario_id`와 동일한 값의 v1 호환 열 `cause_id`를 함께 제공하므로, 4~6단계 팀원이 데이터 경로를 `data/generated/`에서 `data/generated/v2/`로 교체할 때 `KeyError: 'cause_id'` 없이 연동할 수 있습니다.
 
 ### 4.2 재현 및 자동 검증 명령
 
@@ -178,10 +201,11 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 ```bash
 python3 scripts/generate_fabcheck_data_v2.py
 python3 scripts/train_cause_model_v2.py
+python3 scripts/train_nine_scenario_model_v2.py
 python3 -m unittest discover -s tests -v
 ```
 
-- 전체 자동 단위 테스트 결과: **24 / 24 OK** (기존 v1 14개 테스트 + 신규 `tests/test_v2_pipeline.py` 10개 테스트 전량 통과, v1 회귀 영향 없음).
+- 전체 자동 단위 테스트 결과: **28 / 28 OK** (기존 v1 14개 + `tests/test_v2_pipeline.py` 10개 + `tests/test_nine_scenario_model_v2.py` 4개 전량 통과, v1·`v2_multi_cause` 회귀 영향 없음).
 
 ---
 
