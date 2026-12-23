@@ -1,0 +1,186 @@
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+if (process.env.FABCHECK_ISOLATED_DB !== "yes")
+  throw Error("Use an isolated verification DB before running this test.");
+const browser = await chromium.launch({
+  channel: process.env.CHANNEL || "msedge",
+});
+const p = await browser.newPage({ viewport: { width: 1366, height: 940 } });
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+p.setDefaultTimeout(15000);
+const click = (name) => p.getByRole("button", { name, exact: true }).click();
+const link = (name) => p.getByRole("link", { name, exact: true }).click();
+const result = async (path, fn, method = "POST") => {
+  const [r] = await Promise.all([
+    p.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === path && r.request().method() === method,
+      { timeout: 240000 },
+    ),
+    fn(),
+  ]);
+  assert.equal(r.status(), 200, await r.text());
+  return r.json();
+};
+try {
+  const base = "http://127.0.0.1:5173";
+  await p.goto(base);
+  await p.locator(".ring").waitFor();
+  await p.getByText("● 서버 연결됨").waitFor();
+  await link("Wafer Analysis");
+  await click("시연 사례");
+  await p.locator("svg.wafer").waitFor();
+  assert.equal(await p.locator(".wafer g").count(), 49);
+  assert.equal(await p.locator(".prob").count(), 9);
+  await p.screenshot({ path: ".local/wafer.png" });
+  await link("트러블슈팅 시작 →");
+  const initial = await result("/api/sessions", () => click("새 세션 시작"));
+  assert.equal(initial.case_id, "V2CASE00223");
+  const path = "/api/sessions/" + initial.session_id;
+  const pick = async (id) => {
+    const b = p.getByRole("row").filter({ hasText: id }).getByRole("button");
+    if ((await b.innerText()) === "선택") await b.click();
+  };
+  await pick("T02");
+  let sent = 0;
+  p.on("request", (r) => {
+    if (r.url().endsWith(path + "/step") && r.method() === "POST") sent++;
+  });
+  const held = await result(path + "/step", () =>
+    p.getByRole("button", { name: "보류", exact: true }).evaluate((b) => {
+      b.click();
+      b.click();
+    }),
+  );
+  await p.getByText(/판독 보류/).waitFor();
+  assert.equal(sent, 1);
+  assert.deepEqual(held.current_probs, initial.current_probs);
+  assert(held.costs.total_cost_krw10k > 0 && held.costs.total_duration_min > 0);
+  assert(!held.remaining_tests.includes("T02"));
+  await pick("T01");
+  const changed = await result(path + "/step", () => click("이상"));
+  assert.notDeepEqual(held.current_probs, changed.current_probs);
+  assert(
+    Math.abs(Object.values(changed.current_probs).reduce((a, b) => a + b) - 1) <
+      1e-5,
+  );
+  console.log(
+    "HOLD",
+    held.costs,
+    "ABNORMAL",
+    changed.current_probs,
+    changed.status,
+    changed.stop_reason,
+  );
+  await p.getByText(/2\. T01/).waitFor();
+  await p.screenshot({ path: ".local/session.png" });
+  await p.reload();
+  await p.getByText(/2\. T01/).waitFor();
+  for (const format of ["Markdown", "CSV"]) {
+    const [file] = await Promise.all([
+      p.waitForEvent("download"),
+      click(format),
+    ]);
+    const text = await readFile(await file.path(), "utf8");
+    assert(text.includes("HOLD") && text.includes("ABNORMAL"));
+    console.log(format, text.length);
+  }
+  const next = await result("/api/sessions", () => click("새 세션 시작"));
+  const auto = await result(
+    "/api/sessions/" + next.session_id + "/simulate-step",
+    () => click("시연 결과 자동 입력"),
+  );
+  assert.equal(auto.history.length, 1);
+  await p.getByLabel("과거 세션").selectOption(initial.session_id);
+  await p.getByText(/2\. T01/).waitFor();
+  const third = await result("/api/sessions", () => click("새 세션 시작"));
+  await pick("T01");
+  const normal = await result(
+    "/api/sessions/" + third.session_id + "/step",
+    () => click("정상"),
+  );
+  assert.equal(normal.history[0].outcome, "NORMAL");
+  console.log("NORMAL", normal.current_probs);
+  await link("Performance");
+  const sim = await result("/api/simulate", () => click("4대 전략 실행"));
+  assert.equal(sim.split, "val");
+  assert.equal(sim.n_cases, 360);
+  assert.equal(Object.keys(sim.strategies).length, 4);
+  console.log(sim.split, sim.n_cases, sim.fabcheck_cost_savings_pct);
+  await p.getByText(/전략별 평균 성과/).waitFor();
+  const sen = await result("/api/simulate/sensitivity", () =>
+    click("민감도 분석 실행"),
+  );
+  assert.equal(sen.split, "val");
+  assert.equal(sen.points.length, 5);
+  console.log("sensitivity", sen.points.length);
+  await link("Wafer Analysis");
+  await click("+ 신규 웨이퍼 추론");
+  const spec = await (
+    await p.request.get("http://127.0.0.1:8000/openapi.json")
+  ).json();
+  const sample = spec.components.schemas.PredictRequest.examples[0];
+  for (const [k, v] of Object.entries(sample))
+    if (typeof v === "number")
+      await p.locator('input[name="' + k + '"]').fill(String(v));
+  const prediction = await result("/api/predict", () =>
+    click("실시간 추론 실행"),
+  );
+  assert(prediction.missing_sensors.length > 0);
+  await p.getByText("1순위 추천 검사").waitFor();
+  console.log(
+    "predict",
+    prediction.predicted_scenario,
+    prediction.missing_sensors,
+  );
+  await link("Settings");
+  await p.locator("[name=rate]").fill("2");
+  await p.getByLabel("T01 downtime_min").fill("999");
+  await click("설정 저장");
+  await p.getByText(/T01 정지시간/).waitFor();
+  await p.getByLabel("T01 downtime_min").fill("90");
+  const saved = await result("/api/settings", () => click("설정 저장"), "PUT");
+  assert.equal(saved.downtime_rate_krw10k_per_min, 2);
+  p.once("dialog", (d) => d.accept());
+  const reset = await result("/api/settings/reset", () =>
+    click("기본값 초기화"),
+  );
+  assert.equal(reset.downtime_rate_krw10k_per_min, 1);
+  await link("Troubleshooting");
+  await p.getByLabel("사례 ID").fill("INVALID_CASE");
+  await click("새 세션 시작");
+  await p.getByRole("alert").filter({ hasText: "CASE_NOT_FOUND" }).waitFor();
+  await p.setViewportSize({ width: 390, height: 844 });
+  for (const title of [
+    "Dashboard",
+    "Wafer Analysis",
+    "Troubleshooting",
+    "Performance",
+    "Settings",
+  ]) {
+    await link(title);
+    if (title === "Wafer Analysis") await click("시연 사례");
+    if (title === "Troubleshooting")
+      await p.getByLabel("과거 세션").selectOption(initial.session_id);
+    await p.waitForTimeout(450);
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      title,
+    );
+  }
+  assert.deepEqual(errors, []);
+  console.log("PASS");
+} catch (e) {
+  console.log(
+    errors,
+    p.url(),
+    (await p.locator("body").innerText()).slice(-550),
+  );
+  throw e;
+} finally {
+  await browser.close();
+}
