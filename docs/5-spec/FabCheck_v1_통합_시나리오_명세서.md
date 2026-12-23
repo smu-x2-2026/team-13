@@ -201,17 +201,18 @@ $$
 | `NU_pct`, `result` | `NU(%)`, 규격 판정 | `NU`는 관측값, 판정은 분석군 분류용 |
 | `point_id`, `radius_mm`, `x_mm`, `y_mm`, `thickness_nm` | 지점 번호, 반경·좌표(`mm`), 측정 두께(`nm`) | 공간 특성(반경별 표준편차 등) 계산 |
 
-#### 추가 테이블 7종 및 공개 시점
+#### 추가 테이블 8종 및 공개 시점 (2단계 생성 기준)
 
 | 테이블 | 주요 열과 단위 | 공개 범위 |
 | :--- | :--- | :--- |
-| `cases` | `case_id`, `wafer_id`, `run_group_id` | 사례 연결과 분할에 사용 |
-| `process_log` | `case_id`, `elapsed_s`(s, `≥ 10 Hz`), `pressure_set_Torr`, `pressure_Torr`, `edge_flow_set_pct` | 검사 전 요약 특성만 모델에 제공 |
-| `truth` | `case_id`, `cause_id`(`C00`~`C05`), `severity`(`0~1`), `seed` | 생성·학습·평가 전용 (`cause_id`만 학습 목표) |
-| `point_truth` | `case_id`, `point_id`, `true_thickness_nm`(`nm`) | `E05` 검증 전용 |
-| `test_catalog` | `test_id`, `fee_krw10k`(만 원), `duration_min`, `downtime_min`(분) | 추천 엔진용 |
-| `likelihood` | `cause_id`, `test_id`, `p_abnormal`(`0~1`), `evidence_id` | 추천·갱신에 사용하는 가정과 근거 |
+| `cases` | `case_id`, `wafer_id`, `lot_id`, `run_group_id`, `chamber` | 사례 연결과 분할에 사용 |
+| `process_log_summary` | `case_id`, `sampling_hz`(10 Hz), `pressure_set_Torr`, `pressure_mean_err_Torr`, `pressure_osc_pp_Torr`, `pressure_std_Torr`(Torr), `edge_flow_set_pct`(%), `edge_azimuthal_std_nm`, `repeat_meas_std_nm`(nm) | 1단계 초안 `process_log`(≥10 Hz 시계열)를 검사 전 요약 특성 테이블로 구현 |
+| `truth` | `case_id`, `cause_id`(`C00`~`C05`), `severity_level`, `severity`(`0~1`), `seed` | 생성·학습·평가 전용 (`cause_id`만 학습 목표) |
+| `point_truth` | `case_id`, `wafer_id`, `point_id`, `true_thickness_nm`(`nm`) | `E05` 검증 전용 |
+| `test_catalog` | `test_id`, `target_cause_id`, `test_name`, `fee_krw10k`(만 원), `duration_min`, `downtime_min`(분), `evidence_id` | 추천 엔진용 |
+| `likelihood` | `cause_id`, `test_id`, `p_normal`, `p_abnormal`(`0~1`), `evidence_id` | 추천·갱신에 사용하는 가정과 근거 |
 | `test_outcomes` | `case_id`, `test_id`, `repeat_id`, `outcome`(`NORMAL`/`ABNORMAL`/`HOLD`) | 선택한 검사 결과만 순차 공개 |
+| `splits` | `case_id`, `lot_id`, `run_group_id`, `cause_id`, `split`(`train`/`val`/`test`) | 로트·실행그룹 무중복 분할 기준 |
 
 ---
 
@@ -239,7 +240,7 @@ $$
 | **`wafermap_only` · Logistic Regression (Calibrated)** | **`0.6125`** | **`0.6458`** | **`0.6423`** | **`0.6668`** | **`0.3853`** | **`0.0800`** | **`0.9631`** |
 | `wafermap_only` · Random Forest (Calibrated) | `0.8875` | `0.6285` | `0.6300` | `0.7382` | `0.4073` | `0.1014` | `1.0658` |
 
-두 트랙 모두 검증 보정 Log-Loss 기준으로 **L2 다항 로지스틱 회귀**가 랜덤 포레스트를 앞섰으며, 가중치 행렬만 저장하면 되어 모델이 가볍고 변수 기여도 해석이 쉬워 최종 채택했습니다.
+두 트랙 모두 검증 보정 Log-Loss 기준으로 **L2 다항 로지스틱 회귀**가 랜덤 포레스트를 앞섰으며, 가중치 행렬만 저장하면 되어 모델이 가볍고 변수 기여도 해석이 쉬워 최종 채택했습니다. 참고로 `full_sensor`는 `val` 정확도가 `100%`(완전 선형 분리)여서 NLL이 $T \to 0^+$로 갈수록 단조 감소하므로, 수치 안정성과 과도한 로짓 증폭 방지를 위해 설정한 탐색 하한 `T_min = 0.15`에서 보정 계수가 고정됩니다.
 
 ### 3.3 최종 테스트 세트 (`test`, n=288) 성능 및 혼동행렬
 
@@ -270,7 +271,7 @@ $$
   1. `initial_probabilities.csv` (`full_sensor`) 및 `initial_probabilities_wafermap.csv` (`wafermap_only`) — 각 1,440행 × 16열 (`case_id, split, predicted_cause, entropy_bits, p_C00..p_C05, p_C01_fault..p_C05_fault, top_features`).
   2. `model_artifact.json`, `model_artifact_wafermap.json` — `predict_case(feature_dict, artifact)`로 단건 실시간 추론이 가능합니다.
   3. `model_validation_report.json` — 두 트랙의 검증·테스트 지표 전체를 저장합니다.
-- **재현 및 자동 검증 명령**:
+- **재현 및 자동 검증 명령** (`requirements.txt` 기준 `numpy`, `pandas` 설치 환경):
 
 ```bash
 python3 scripts/generate_fabcheck_data.py

@@ -87,13 +87,27 @@ class TestFabCheckV2Pipeline(unittest.TestCase):
         points = pd.read_csv(self.out_dir / "points.csv")
         pt_truth = pd.read_csv(self.out_dir / "point_truth.csv")
 
-        m03_ids = set(truth.loc[truth["scenario_id"] == "M03", "case_id"])
-        m03_wafers = set(cases.loc[cases["case_id"].isin(m03_ids), "wafer_id"])
-        merged = points[points["wafer_id"].isin(m03_wafers)].merge(
-            pt_truth, on=["wafer_id", "point_id"]
+        merged_all = points.merge(pt_truth, on=["wafer_id", "point_id"]).merge(
+            truth[["case_id", "scenario_id"]], on="case_id"
         )
-        edge = merged[merged["radius_mm"] == 140]
-        # C05 외곽 음(-) 편향으로 인해 obs < true (평균 -2.0 nm 이상 차이)
+        m03 = merged_all[merged_all["scenario_id"] == "M03"]
+        c00 = merged_all[merged_all["scenario_id"] == "C00"]
+
+        # 1) point_truth.csv 자체에 C01 외곽 박막화가 반영되어 true_gap이 정상(C00) 대비 크게 증가
+        m03_true_gap = (
+            m03[m03["point_id"] == 1].set_index("case_id")["true_thickness_nm"]
+            - m03[m03["radius_mm"] == 140].groupby("case_id")["true_thickness_nm"].mean()
+        )
+        c00_true_gap = (
+            c00[c00["point_id"] == 1].set_index("case_id")["true_thickness_nm"]
+            - c00[c00["radius_mm"] == 140].groupby("case_id")["true_thickness_nm"].mean()
+        )
+        self.assertGreater(float(m03_true_gap.mean()), float(c00_true_gap.mean()) + 2.5)
+
+        # 2) points.csv에만 C05 외곽 음(-) 편향이 중첩 (중심은 ~0 nm, 외곽 r=140 mm는 -2.0 nm 이하)
+        center = m03[m03["radius_mm"] == 0]
+        edge = m03[m03["radius_mm"] == 140]
+        self.assertLess(abs(float((center["thickness_nm"] - center["true_thickness_nm"]).mean())), 0.25)
         diff = (edge["thickness_nm"] - edge["true_thickness_nm"]).mean()
         self.assertLess(float(diff), -2.0)
 
@@ -181,6 +195,72 @@ class TestFabCheckV2Pipeline(unittest.TestCase):
         self.assertAlmostEqual(
             pred_m["p_C00_normal"], float(comp_row["p_C00_normal"]), places=5
         )
+
+    def test_all_nine_sensors_missing_edge_case(self) -> None:
+        """9개 공정 센서가 전부 None/NaN/생략되어도 오류 없이 유효한 확률을 반환해야 한다."""
+        raw_feat = train_v2.build_feature_table_v2(self.out_dir)
+        art_single = json.loads(
+            (self.out_dir / "model_artifact_v2_noisy_single.json").read_text(encoding="utf-8")
+        )
+        art_multi = json.loads(
+            (self.out_dir / "model_artifact_v2_multi_cause.json").read_text(encoding="utf-8")
+        )
+        base_row = raw_feat.iloc[0].to_dict()
+
+        preds_single = []
+        preds_multi = []
+        for mode in ("none", "nan", "omitted"):
+            row = dict(base_row)
+            for col in train_v2.NULLABLE_SENSOR_COLS:
+                if mode == "none":
+                    row[col] = None
+                elif mode == "nan":
+                    row[col] = float("nan")
+                else:
+                    row.pop(col, None)
+            row["temp_diff_C"] = None if mode == "none" else float("nan")
+            row["pressure_mean_err_Torr"] = None if mode == "none" else float("nan")
+
+            ps = train_v2.predict_case_v2_single(row, art_single)
+            pm = train_v2.predict_case_v2_multi(row, art_multi)
+            preds_single.append(ps)
+            preds_multi.append(pm)
+
+            self.assertAlmostEqual(sum(ps["probs_all"].values()), 1.0, places=6)
+            self.assertAlmostEqual(sum(ps["probs_fault_only"].values()), 1.0, places=6)
+            self.assertTrue(all(np.isfinite(v) and 0.0 <= v <= 1.0 for v in ps["probs_all"].values()))
+            self.assertGreaterEqual(ps["entropy_bits"], 0.0)
+            self.assertNotIn("nan", ps["top_features"].lower())
+
+            self.assertTrue(all(np.isfinite(v) and 0.0 <= v <= 1.0 for v in pm["probs_fault"].values()))
+            expected_p0 = float(np.prod([1.0 - v for v in pm["probs_fault"].values()]))
+            self.assertAlmostEqual(pm["p_C00_normal"], expected_p0, places=10)
+            self.assertGreaterEqual(pm["total_entropy_bits"], 0.0)
+            self.assertNotIn("nan", pm["top_features"].lower())
+
+        self.assertEqual(preds_single[0], preds_single[1])
+        self.assertEqual(preds_single[0], preds_single[2])
+        self.assertEqual(preds_multi[0], preds_multi[1])
+        self.assertEqual(preds_multi[0], preds_multi[2])
+
+    def test_v1_compatible_cause_id_and_multi_id_leakage(self) -> None:
+        """v2 보조 테이블의 cause_id 호환 열, Track 2 ID 누수 점검, 비연속 인덱스 안전성을 검증한다."""
+        for fname in ("truth.csv", "likelihood.csv", "splits.csv"):
+            df = pd.read_csv(self.out_dir / fname)
+            self.assertIn("cause_id", df.columns, f"{fname}에 cause_id 호환 열 누락")
+            self.assertTrue((df["cause_id"] == df["scenario_id"]).all())
+
+        id_rep = self.model_report["v2_multi_cause"]["id_only_leakage_check"]
+        self.assertLess(id_rep["macro_roc_auc"], 0.60)
+
+        # _evaluate_multilabel_split가 reset_index되지 않은 비연속 슬라이스에서도 경고 없이 동작해야 함
+        truth = pd.read_csv(self.out_dir / "truth.csv")
+        sliced = pd.concat(
+            [truth[~truth["is_compound"]].iloc[5:20], truth[truth["is_compound"]].iloc[5:20]]
+        )
+        dummy_probs = np.full((len(sliced), len(train_v2.FAULT_CAUSES)), 0.5)
+        res = train_v2._evaluate_multilabel_split(sliced, dummy_probs)
+        self.assertEqual(sum(v["count"] for v in res["by_scenario"].values()), len(sliced))
 
 
 if __name__ == "__main__":

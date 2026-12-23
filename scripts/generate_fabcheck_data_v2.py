@@ -503,6 +503,7 @@ def generate_dataset_v2(
                     "lot_id": rg["lot_id"],
                     "run_group_id": rg["run_group_id"],
                     "scenario_id": scenario_id,
+                    "cause_id": scenario_id,
                     "is_compound": is_compound,
                     "split": rg["split"],
                 }
@@ -565,6 +566,7 @@ def generate_dataset_v2(
             likelihood_rows.append(
                 {
                     "scenario_id": sid,
+                    "cause_id": sid,
                     "is_compound": sid in COMPOUND_PAIRS,
                     "test_id": tid,
                     "p_normal": round(1.0 - p_abn, 6),

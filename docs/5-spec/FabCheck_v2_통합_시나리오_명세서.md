@@ -2,7 +2,7 @@
 
 > **문서 성격**: 기존 v2 관련 문서(`04-realistic-scenario-v2.md`, `fabcheck-scenario-report-v2.md`, `fabcheck-scenario-report-v2.html`, `FabCheck_v2_시나리오_보고서.md`)를 하나로 통합한 **v2 단일 기준 문서(Source of Truth)**입니다.  
 > **읽는 법**: 비전공자·평가자는 **Part 1과 Part 5(출처·한계·용어 정리)**를 중심으로, 4~6단계 연동 및 기술 검증이 필요한 팀원은 **Part 2~4**를 참고하시면 됩니다. 기본 공정 물리·문헌 근거(R0~R6)는 [FabCheck v1 통합 시나리오 명세서](FabCheck_v1_통합_시나리오_명세서.md)를 계승하며, v1 파일과 데이터는 일절 수정하지 않고 별도 파이프라인(`*_v2.py`, `data/generated/v2/`)으로 분리 구축했습니다.  
-> **검증 상태**: `seed = 20260402`, 전체 단위 테스트 **22 / 22 OK** (v1 14개 + v2 8개).
+> **검증 상태**: `seed = 20260402`, 전체 단위 테스트 **24 / 24 OK** (v1 14개 + v2 10개).
 
 ## 목차
 
@@ -79,6 +79,7 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
   - **`M01` (`C03 + C04`)**: 샤워헤드 국부 홀 막힘 + 챔버 압력/APC 이상 (방위각 비대칭 + 압력 진동 동시 발생)
   - **`M02` (`C01 + C02`)**: 히터 외곽 온도 저하 + 외곽 가스 유량 분배 저하 (방사형 외곽 박막화 중첩)
   - **`M03` (`C01 + C05`)**: 히터 외곽 온도 저하 + 광학 계측기 외곽 편향 (`point_truth.csv`에는 `C01` 참두께 이상만 반영하고, `points.csv` 관측 두께에만 `C05` 외곽 음(-) 편향을 추가해 실제 공정 불량과 계측 오차 중첩을 재현)
+- **복합 강도 설정**: 복합 쌍(`M01`~`M03`)은 런 그룹별 단일 스칼라 `severity`를 두 활성 원인에 공유하며, 두 효과가 과도하게 포화되지 않도록 개별 주입 강도에 `comp_scale = 0.90`을 곱해 현실적 중첩 분포를 유지합니다.
 - **분할 격리**: `(scenario_id, chamber)` 기준 `run_group_id` 단위 `60% / 20% / 20%` 층화 분할(`train 1,080 / val 360 / test 360`, 단일 부분집합 `864 / 288 / 288`)을 적용해 `lot_id`·`run_group_id` 교차 누수가 `0건`입니다.
 - **규격 판정 분포**: `FAIL` `1,401건`, `PASS` `399건`입니다.
 
@@ -96,6 +97,8 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 | `repeat_meas_std_nm` | `0.12 / 0.14 nm` | R5 광학 SE 주간 AMC 드리프트 `0.1–0.2 nm/wk` | `15.06%` |
 | **평균 결측률 (9개 공정 센서)** | — | 49점 웨이퍼맵(`points.csv`, `mean_nm`, `NU_pct` 등)은 **결측 0%** 유지 | **`14.96%`** |
 
+- **49점 계측 잡음**: `C05` 비활성 사례의 광학 계측 잡음은 v1(`σ = 0.12 nm`) 대비 소폭 상향한 `σ = 0.14 nm`를 적용하며, `C05` 활성 사례(`C05`, `M03`)는 `σ = 0.30 nm`를 유지합니다.
+
 ### 2.3 복합 원인 검사 우도표 (Noisy-OR 결합)
 
 복합 원인 `(A, B)`에서 검사 `T_j`가 `ABNORMAL`을 반환할 확률은 Noisy-OR 식 $P(\mathrm{ABNORMAL} \mid A, B, T_j) = 1 - (1 - L_{A,j})(1 - L_{B,j})$로 계산해 `likelihood.csv`와 `test_outcomes.csv`에 반영했습니다.
@@ -112,8 +115,10 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 
 ### 3.1 누수 방지 전처리 (32개 입력 피처)
 - **입력 피처 (32개)**: v1 기본 23개 관측 피처 + 9개 결측 지시 변수(`*_missing`)입니다. 식별자(`case_id`, `lot_id`, `chamber`, `slot`), 참두께(`true_thickness_nm`), 검사 결과(`outcome`), 정답(`scenario_id`, `is_C01`~`is_C05`)은 엄격히 배제했습니다.
-- **분할 독립 전처리**: 결측 대치 중앙값(`SensorImputer`), 표준화 통계(`Standardizer`), 정상군 기준(`c00_baseline`)은 모두 **`train` 분할에서만** 추정했습니다.
-- **식별자 누수 점검 (`v2_noisy_single`, `val`)**: `chamber + slot`만 입력한 모델의 정확도는 `0.1667`, Log-Loss `1.7918`, 평균 엔트로피 `2.5850 bits`로 무작위 기준(`1/6`)과 일치해 식별자 누수가 없음을 확인했습니다.
+- **분할 독립 전처리**: 결측 대치 중앙값(`SensorImputer`)과 표준화 통계(`Standardizer`)는 모두 **`train` 분할에서만** 추정했으며, 설명용 정상군 기준(`c00_baseline`)은 결측 대치로 인한 중앙값 편향을 피하기 위해 **`train` 정상군(`C00`)의 대치 전 원시 관측값(`np.nanmean`/`np.nanstd`)**으로 계산했습니다.
+- **식별자 누수 점검 (`val`)**:
+  - Track 1 (`v2_noisy_single`): `chamber + slot`만 입력한 모델의 정확도 `0.1667`, Log-Loss `1.7918`, 평균 엔트로피 `2.5850 bits`로 무작위 기준(`1/6`)과 일치합니다.
+  - Track 2 (`v2_multi_cause`): `chamber + slot`만 입력한 5원인 독립 이진 모델의 `Macro ROC-AUC = 0.5000`(5원인 모두 `0.5000`), `Macro F1 = 0.0000`, `Mean BCE = 0.5163`으로 무작위 수준임을 확인했습니다.
 
 ### 3.2 Track 1 (`v2_noisy_single`, test 288건) 세부 검증
 - **모델 선택**: `val`(288건) 보정 Log-Loss 기준으로 **L2 다항 로지스틱 회귀**(`val` Log-Loss `0.0593`, `T = 0.2875`)가 랜덤 포레스트(`val` Log-Loss `0.1495`, `T = 0.3275`)보다 우수해 최종 채택했습니다.
@@ -123,7 +128,7 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 
 ### 3.3 Track 2 (`v2_multi_cause`, test 360건) 세부 검증
 
-전체 1,800건(`train 1,080 / val 360 / test 360`)에 대해 원인별(`C01`~`C05`) 독립 `sigmoid` L2 이진 로지스틱 회귀와 원인별 `val` Temperature Scaling(`T_C01=0.3625`, `T_C02=0.3900`, `T_C03=0.1500`, `T_C04=0.4025`, `T_C05=0.3375`)을 적용했습니다.
+전체 1,800건(`train 1,080 / val 360 / test 360`)에 대해 원인별(`C01`~`C05`) 독립 `sigmoid` L2 이진 로지스틱 회귀와 원인별 `val` Temperature Scaling(`T_C01=0.3625`, `T_C02=0.3900`, `T_C03=0.1500`, `T_C04=0.4025`, `T_C05=0.3375`)을 적용했습니다. 참고로 `C03`은 `val`에서 `100%` 선형 분리되어 수치 안정성 확보용 탐색 하한(`T_min = 0.15`)에 도달합니다.
 
 | 지표 (`test` 360건) | 보정 전 (`test_raw`) | 보정 후 (`test_calibrated`) | 해석 |
 | :--- | :---: | :---: | :--- |
@@ -162,9 +167,13 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
    - 단건 실시간 추론: `train_cause_model_v2.predict_case_v2_single(feature_dict, artifact)` (결측 센서 `None`/`NaN` 허용)
 2. **`data/generated/v2/initial_probabilities_v2_multi_cause.csv`** (`1,800행`, 13열)
    - 열: `case_id, split, scenario_id, is_compound, predicted_causes, p_C00_normal, p_C01, p_C02, p_C03, p_C04, p_C05, total_entropy_bits, top_features`
+   - **주의 (데이터 누수 방지)**: `scenario_id`, `is_compound`는 평가·분석 편의용으로 병기된 정답 열이므로 **4단계 추론·검사 추천 엔진의 입력으로 절대 사용하지 말고**, 추론 시에는 확률 열(`p_C00_normal`, `p_C01`~`p_C05`)만 참조하세요.
    - 단건 실시간 추론: `train_cause_model_v2.predict_case_v2_multi(feature_dict, artifact)`
+3. **v1 폴더 교체 호환 열 (`cause_id`)**: `data/generated/v2/`의 `truth.csv`, `likelihood.csv`, `splits.csv`는 모두 `scenario_id`와 동일한 값의 v1 호환 열 `cause_id`를 함께 제공하므로, 4~6단계 팀원이 데이터 경로를 `data/generated/`에서 `data/generated/v2/`로 교체할 때 `KeyError: 'cause_id'` 없이 연동할 수 있습니다.
 
 ### 4.2 재현 및 자동 검증 명령
+
+실행 환경은 `requirements.txt` (`numpy>=1.26`, `pandas>=2.1`, Python 3.13 검증)를 따릅니다.
 
 ```bash
 python3 scripts/generate_fabcheck_data_v2.py
@@ -172,7 +181,7 @@ python3 scripts/train_cause_model_v2.py
 python3 -m unittest discover -s tests -v
 ```
 
-- 전체 자동 단위 테스트 결과: **22 / 22 OK** (기존 v1 14개 테스트 + 신규 `tests/test_v2_pipeline.py` 8개 테스트 전량 통과, v1 회귀 영향 없음).
+- 전체 자동 단위 테스트 결과: **24 / 24 OK** (기존 v1 14개 테스트 + 신규 `tests/test_v2_pipeline.py` 10개 테스트 전량 통과, v1 회귀 영향 없음).
 
 ---
 

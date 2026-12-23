@@ -1,0 +1,4 @@
+# FabCheck v1/v2 data generation and AI cause-model dependencies
+# Verified on Python 3.13 (numpy==2.5.5, pandas==3.1.1)
+numpy>=1.26
+pandas>=2.1

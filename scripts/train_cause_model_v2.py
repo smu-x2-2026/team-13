@@ -594,6 +594,26 @@ def fit_temperature_binary(logits_val: np.ndarray, y_val: np.ndarray) -> float:
     return round(best_t, 4)
 
 
+def _compute_c00_baseline(
+    tr_raw: pd.DataFrame, X_tr_imp: np.ndarray, c00_mask: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray]:
+    """정상군(train C00)의 결측 대치 전 원시 관측값으로 설명용 기준(mean, std)을 계산한다."""
+    raw_c00 = tr_raw.loc[c00_mask].copy()
+    raw_c00["temp_diff_C"] = raw_c00["temp_center_C"] - raw_c00["temp_edge_C"]
+    raw_c00["pressure_mean_err_Torr"] = raw_c00["pressure_Torr"] - 2.0
+    base_mat = raw_c00[list(BASE_FEATURE_COLS)].to_numpy(dtype=float)
+
+    c00_mean = np.mean(X_tr_imp[c00_mask], axis=0)
+    c00_std = np.std(X_tr_imp[c00_mask], axis=0)
+    n_base = len(BASE_FEATURE_COLS)
+    base_mean = np.nanmean(base_mat, axis=0)
+    base_std = np.nanstd(base_mat, axis=0)
+    c00_mean[:n_base] = np.where(np.isnan(base_mean), c00_mean[:n_base], base_mean)
+    c00_std[:n_base] = np.where(np.isnan(base_std), c00_std[:n_base], base_std)
+    c00_std = np.where(c00_std < 1e-8, 1.0, c00_std)
+    return c00_mean, c00_std
+
+
 def top_feature_deviations(
     x_raw: np.ndarray,
     c00_mean: np.ndarray,
@@ -729,9 +749,7 @@ def _train_track_single(
     X_va = scaler.transform(X_va_raw)
     X_te = scaler.transform(X_te_raw)
 
-    c00_tr = X_tr_raw[y_tr == 0]
-    c00_mean = np.mean(c00_tr, axis=0)
-    c00_std = np.where(np.std(c00_tr, axis=0) < 1e-8, 1.0, np.std(c00_tr, axis=0))
+    c00_mean, c00_std = _compute_c00_baseline(tr_raw, X_tr_raw, y_tr == 0)
 
     prior_p = np.bincount(y_tr, minlength=len(SINGLE_CAUSES)).astype(float) / len(y_tr)
     val_comp: Dict[str, Any] = {
@@ -897,13 +915,14 @@ def _evaluate_multilabel_split(
         active_idx = np.where(y_mat[idx] == 1)[0]
         comp_both_detected.append(bool(np.all(pred_mat[idx, active_idx] == 1)))
 
-    # 시나리오별 exact match
+    # 시나리오별 exact match (입력 DataFrame 인덱스에 무관하게 위치 마스크 사용)
     by_scenario: Dict[str, Dict[str, float]] = {}
-    for sid, grp in frame.groupby("scenario_id"):
-        idxs = grp.index.to_numpy()
+    scenarios = frame["scenario_id"].to_numpy()
+    for sid in sorted(pd.unique(scenarios)):
+        mask = scenarios == sid
         by_scenario[str(sid)] = {
-            "count": int(len(idxs)),
-            "exact_match_rate": round(float(np.mean(exact_match[idxs])), 4),
+            "count": int(np.sum(mask)),
+            "exact_match_rate": round(float(np.mean(exact_match[mask])), 4),
         }
 
     total_ent = np.sum(binary_entropy_bits(probs_mat), axis=1)
@@ -913,9 +932,15 @@ def _evaluate_multilabel_split(
         "mean_bce_loss": round(float(np.mean(bces)), 4),
         "mean_ece": round(float(np.mean(eces)), 4),
         "exact_match_accuracy": round(float(np.mean(exact_match)), 4),
-        "single_exact_match_rate": round(float(np.mean(exact_match[single_mask])), 4),
-        "compound_exact_match_rate": round(float(np.mean(exact_match[is_comp])), 4),
-        "compound_both_detected_rate": round(float(np.mean(comp_both_detected)), 4),
+        "single_exact_match_rate": round(
+            float(np.mean(exact_match[single_mask])) if np.any(single_mask) else 0.0, 4
+        ),
+        "compound_exact_match_rate": round(
+            float(np.mean(exact_match[is_comp])) if np.any(is_comp) else 0.0, 4
+        ),
+        "compound_both_detected_rate": round(
+            float(np.mean(comp_both_detected)) if comp_both_detected else 0.0, 4
+        ),
         "hamming_loss": round(float(np.mean(pred_mat != y_mat)), 4),
         "mean_total_entropy_bits": round(float(np.mean(total_ent)), 4),
         "per_cause": per_cause,
@@ -948,9 +973,24 @@ def _train_track_multi(
     X_te = scaler.transform(X_te_raw)
 
     c00_mask = (tr["scenario_id"] == "C00").to_numpy()
-    c00_tr = X_tr_raw[c00_mask]
-    c00_mean = np.mean(c00_tr, axis=0)
-    c00_std = np.where(np.std(c00_tr, axis=0) < 1e-8, 1.0, np.std(c00_tr, axis=0))
+    c00_mean, c00_std = _compute_c00_baseline(tr_raw, X_tr_raw, c00_mask)
+
+    # Track 2 식별자 누수 점검 (chamber + slot만 입력)
+    ch_map = {ch: i for i, ch in enumerate(("A", "B", "C", "D"))}
+
+    def _id_features(frame: pd.DataFrame) -> np.ndarray:
+        oh = np.eye(4, dtype=float)[frame["chamber"].map(ch_map).to_numpy(dtype=int)]
+        slot_norm = (frame["slot"].to_numpy(dtype=float).reshape(-1, 1) - 3.5) / 2.0
+        return np.hstack([oh, slot_norm])
+
+    X_id_tr = _id_features(tr)
+    X_id_va = _id_features(va)
+    id_va_probs = np.zeros((len(va), len(FAULT_CAUSES)), dtype=float)
+    for i, fc in enumerate(FAULT_CAUSES):
+        y_tr_c = tr[f"is_{fc}"].to_numpy(dtype=int)
+        id_clf = BinaryLogisticRegressionNP(l2=0.1, max_iter=600).fit(X_id_tr, y_tr_c)
+        id_va_probs[:, i] = id_clf.predict_proba(X_id_va)
+    id_only_val_metrics = _evaluate_multilabel_split(va, id_va_probs)
 
     models: Dict[str, BinaryLogisticRegressionNP] = {}
     temps: Dict[str, float] = {}
@@ -1039,6 +1079,7 @@ def _train_track_multi(
         "n_features": len(FEATURE_COLS_V2),
         "split_sizes": {"train": len(tr), "val": len(va), "test": len(te)},
         "temperatures": temps,
+        "id_only_leakage_check": id_only_val_metrics,
         "val_raw": val_raw_metrics,
         "val_calibrated": val_cal_metrics,
         "test_raw": test_raw_metrics,
