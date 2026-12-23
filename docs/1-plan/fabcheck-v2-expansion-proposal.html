@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FabCheck v2 확장 제안서: 산업 밀착형 시나리오(noisy_fab + multi_cause)</title>
+<style>
+/* Utilitarian · semiconductor Fab v2 scenario expansion proposal · answer-first split hero · section order: Hero -> Why v2 & Roadmap Basis -> Track A/B Deep Dive & v1-vs-v2 Architecture SVG -> Step 1-6 Team Impact Table -> Interview/Resume Defense & 2x2 Quadrant SVG -> Full-Bleed STAR Story & Team Checklist Band · System Korean Sans + Monospace (offline self-contained) · Cool Technical Grey #F4F6F8 / Indigo #4338CA / Amber #B45309 · 0px radius · split verdict hero · 2 SVG visuals (architecture flow + 2x2 strategic quadrant) */
+
+:root {
+  --pad-x: clamp(24px, 10.4vw, 112px);
+  --paper: #F4F6F8;
+  --band: #FFFFFF;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #3F4B5B;
+  --hair: #CBD5E1;
+  --accent: #4338CA;
+  --accent-text: #312E81;
+  --accent-2: #B45309;
+  --accent-2-text: #78350F;
+  --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'SF Mono', 'JetBrains Mono', 'Menlo', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  line-height: 1.74;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  padding: 64px var(--pad-x) 88px;
+}
+
+main { width: 100%; }
+
+h1, h2, h3 {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+  text-wrap: pretty;
+}
+
+h1 {
+  font-size: clamp(32px, 3.8vw, 46px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-size: clamp(22px, 2.4vw, 29px);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  margin-bottom: 18px;
+}
+
+h3 {
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  margin-top: 24px;
+  margin-bottom: 10px;
+  color: var(--accent-text);
+}
+
+p {
+  margin: 0 0 16px;
+  color: var(--ink2);
+}
+
+.measure { max-width: 68ch; }
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+  color: var(--accent-text);
+  background: #E2E8F0;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Split answer-first hero (text left, concise decision rule right, hairline divider, 0 cards) */
+.hero-split {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5fr) minmax(240px, 4.5fr);
+  gap: 36px;
+  padding-bottom: 34px;
+  border-bottom: 2px solid var(--ink);
+  align-items: end;
+}
+
+.hero-deck {
+  margin-top: 16px;
+  margin-bottom: 0;
+  font-size: 17px;
+  line-height: 1.66;
+  color: var(--ink2);
+  max-width: 58ch;
+}
+
+.hero-verdict {
+  padding-left: 24px;
+  border-left: 2px solid var(--accent);
+}
+
+.hero-verdict .v-lead {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.48;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.hero-verdict .v-meta {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--mute);
+  margin: 0;
+}
+
+/* Section rhythm */
+.sec {
+  margin-top: 64px;
+}
+
+.sec-rule {
+  padding-top: 28px;
+  border-top: 1px solid var(--hair);
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+  align-items: start;
+}
+
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hair);
+}
+
+.col-item h3 {
+  margin-top: 0;
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+
+.col-item p {
+  font-size: 15px;
+  line-height: 1.62;
+  margin-bottom: 0;
+}
+
+/* Quote / verbatim roadmap evidence */
+.evidence-quote {
+  margin: 22px 0 24px;
+  padding: 6px 0 6px 18px;
+  border-left: 3px solid var(--accent);
+  max-width: 68ch;
+}
+
+.evidence-quote p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.evidence-quote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Lists */
+ul.clean-list, ol.clean-list {
+  margin: 10px 0 18px;
+  padding-left: 20px;
+  max-width: 68ch;
+}
+
+ul.clean-list li, ol.clean-list li {
+  margin-bottom: 10px;
+  color: var(--ink2);
+}
+
+ul.clean-list li strong, ol.clean-list li strong {
+  color: var(--ink);
+}
+
+/* Open tables (max 2, scrollable wrapper) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 22px 0 28px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+thead th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+  padding: 10px 14px 10px 0;
+  border-bottom: 2px solid var(--ink);
+  vertical-align: bottom;
+}
+
+tbody td {
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink2);
+  vertical-align: top;
+}
+
+td.strong-cell {
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+td.indigo-cell {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+td.amber-cell {
+  color: var(--accent-2-text);
+  font-weight: 700;
+}
+
+/* Figures & SVGs */
+figure {
+  margin: 34px 0 38px;
+  padding: 0;
+  width: 100%;
+}
+
+.fig-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin: 0 0 14px;
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute);
+  max-width: 78ch;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-svg .pt-group {
+  transition: opacity 0.15s ease;
+  cursor: default;
+}
+
+.chart-svg:hover .pt-group {
+  opacity: 0.42;
+}
+
+.chart-svg .pt-group:hover {
+  opacity: 1;
+}
+
+/* Single full-bleed band (White #FFFFFF on Cool Grey #F4F6F8 paper) */
+.full-band {
+  margin-top: 66px;
+  margin-inline: calc(-1 * var(--pad-x));
+  padding: 54px var(--pad-x);
+  background: var(--band);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.star-headline {
+  font-size: clamp(19px, 2.2vw, 24px);
+  font-weight: 700;
+  line-height: 1.42;
+  color: var(--accent-text);
+  letter-spacing: -0.015em;
+  margin: 0 0 28px;
+  max-width: 58ch;
+  padding-left: 18px;
+  border-left: 4px solid var(--accent);
+}
+
+.band-col h3 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+
+.band-col p, .band-col li {
+  font-size: 15px;
+}
+
+.footer-note {
+  margin-top: 38px;
+  font-size: 13.5px;
+  color: var(--mute);
+  max-width: 76ch;
+}
+
+@media screen and (max-width: 820px) {
+  .hero-split,
+  .two-col,
+  .three-col {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .hero-verdict {
+    padding-left: 0;
+    padding-top: 16px;
+    border-left: 0;
+    border-top: 2px solid var(--accent);
+  }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+  :root { --pad-x: 4mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+  *:not(.img-wrap) { overflow: visible !important; }
+  * { white-space: normal !important; }
+  section, .sec, .sec-s { margin-top: 32px !important; }
+  .three-col { break-inside: avoid; }
+  table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+  img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+  pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+  tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+  p { orphans: 3; widows: 3; }
+  main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero-split">
+  <div>
+    <h1>FabCheck v2 확장 제안서: 실제 Fab 밀착형 시나리오 설계</h1>
+    <p class="hero-deck">
+      단일 원인 기준선(v1)은 그대로 동결하고, 문헌 기반 센서 드리프트·결측(<code>noisy_fab</code>)과 물리적 연쇄 복합 원인 3쌍(<code>multi_cause</code>)을 팀 전체(1~6단계)의 v2 확장 트랙으로 제안합니다.
+    </p>
+  </div>
+  <div class="hero-verdict">
+    <p class="v-lead">권장 범위: noisy_fab + multi_cause (3쌍)<br>제외 범위: C99 미지 원인 (순환 논리 위험)</p>
+    <p class="v-meta">
+      v1 보존 원칙: 기존 1~3단계 커밋(<code>341618e</code> · <code>343d28a</code> · <code>9290d5c</code>)은 발표 기준선으로 유지하고, v2는 별도 브랜치(<code>feature/realistic-scenario-v2</code>)와 별도 경로(<code>data/generated_v2/</code>)로 분리합니다.
+    </p>
+  </div>
+</header>
+
+<section class="sec">
+  <h2>기존 로드맵이 열어둔 확장 경로를 따라, v1을 보존한 채 현실성을 높인다</h2>
+  <div class="measure">
+    <p>
+      1~3단계 v1에서는 정상(<code>C00</code>)과 대표 단일 원인 5종(<code>C01</code>~<code>C05</code>)을 정의하고, 챔버 편향을 완전히 제거한 1,440건 합성 데이터와 L2 로지스틱 회귀 2트랙 모델을 완성했습니다. 이처럼 <strong>단일 원인을 먼저 검증하고 복합 불량은 다음 단계로 넘기는 구조</strong>는 기존 저장소 기획 문서에서 처음부터 합의해 둔 방향입니다.
+    </p>
+    <div class="evidence-quote">
+      <p><strong>docs/1-plan/roadmap.md (69행)</strong> — "단일 원인을 우선 적용할지 결정하고 복합 원인과 미확인 사례의 처리 범위를 명시한다."</p>
+      <p><strong>docs/1-plan/roadmap.md (241행)</strong> — "확장: 복합 불량 분석, 실시간 설비 연동 — 단일 원인 검증 후 별도 요구사항을 정한다."</p>
+      <p><strong>scripts/page.txt (32행)</strong> — "기획안의 단일 원인 예시 · 각 점검은 해당 원인을 정확히 판별하며 마지막 후보도 점검합니다."</p>
+    </div>
+    <p>
+      v1 검증을 마친 지금 두 가지 현실적 간극이 뚜렷하게 보입니다. 첫째, v1의 기본 시나리오(<code>full_sensor</code>, 23개 피처)는 센서 드리프트와 결측이 전혀 없어 초기 테스트 정확도가 <strong>99.65%</strong>(평균 엔트로피 <code>0.0047</code> bits)에 도달합니다. 반대로 보조 시나리오(<code>wafermap_only</code>)는 공정 센서를 아예 보지 않아 <strong>64.93%</strong>(엔트로피 <code>0.9037</code> bits)에 머뭅니다. 실제 Fab은 이 두 극단의 중간, 즉 <strong>센서 로그가 존재하지만 잡음·드리프트·결측이 섞여 있는 환경</strong>입니다.
+    </p>
+    <p>
+      둘째, 실제 PECVD 챔버에서는 부산물이 쌓이면서 샤워헤드가 막히는 동시에 압력 제어까지 흔들리는 식으로 <strong>두 원인이 연쇄·중첩되는 복합 불량</strong>이 발생합니다. 다만 아직 조원 전체 합의 전이므로, 기존 v1 산출물은 발표 기준선으로 완전히 동결하고 v2를 별도 트랙으로 제안합니다.
+    </p>
+  </div>
+</section>
+
+<section class="sec sec-rule">
+  <h2>v2는 문헌 기반 센서 잡음(noisy_fab)과 물리적 연쇄 복합 3쌍(multi_cause)으로 구성한다</h2>
+  <div class="measure">
+    <p>
+      임의의 숫자를 덧붙이면 면접에서 근거를 방어하기 어려워집니다. 그래서 v2의 두 트랙은 모두 1단계 문헌조사(<code>R1</code>·<code>R2</code>·<code>R5</code>)와 실제 PECVD 챔버 물리 메커니즘에 직접 연결해 설계합니다.
+    </p>
+
+    <h3>트랙 A: 현장 센서 드리프트·결측 시나리오 (noisy_fab)</h3>
+    <p>
+      1단계에서 조사한 실제 계측기·장비 오차 바닥선을 잡음 주입의 기준선으로 삼습니다. 구체적으로 ① 히터 센서와 웨이퍼 표면 간 온도 오프셋·드리프트(<code>R1</code> 문헌 범위 0.5~5.5 °C 참조, 소폭 드리프트 반영), ② MFC/FRC 유량 교정 편차(<code>R2</code> ±1~2% S.P.), ③ 광학 계측기 주간 드리프트(<code>R5</code> 0.1~0.2 nm/주), ④ 통신 누락을 모사한 <strong>공정 센서 로그 10~20% 결측</strong>, ⑤ 로트 진행에 따른 챔버 세정 주기 완만 드리프트를 반영합니다.
+    </p>
+    <p>
+      이 트랙의 가장 큰 장점은 <strong>기존 v1의 단일 원인 4단계 베이지안 알고리즘을 전혀 뜯어고치지 않고도 그대로 연동할 수 있다</strong>는 점입니다. `full_sensor`와 `wafermap_only` 사이의 가장 현실적인 중간 불확실성 테스트베드가 됩니다.
+    </p>
+
+    <h3>트랙 B: 물리적 연쇄 복합 원인 시나리오 (multi_cause, 대표 3쌍)</h3>
+    <p>
+      5개 원인의 모든 조합(2<sup>5</sup> = 32가지)을 무리하게 늘리지 않고, 실제 300 mm PECVD 공정에서 동시에 발생할 개연성이 뚜렷한 <strong>대표 3쌍</strong>만 선별합니다.
+    </p>
+  </div>
+
+  <div class="three-col">
+    <div class="col-item">
+      <h3>M01 · C03 + C04 (부산물 연쇄)</h3>
+      <p>챔버 내부 부산물이 축적되면서 상부 샤워헤드 홀 일부가 막히고(<code>C03</code>), 동시에 배기·압력 제어 밸브(APC) 응답까지 흔들리는(<code>C04</code>) 연쇄 불량. 방위각 편차와 10 Hz 압력 진동이 함께 나타납니다.</p>
+    </div>
+    <div class="col-item">
+      <h3>M02 · C01 + C02 (외곽 박막화 중첩)</h3>
+      <p>히터 외곽 온도 저하(<code>C01</code>)와 가스 외곽 유량 감소(<code>C02</code>)가 동시에 겹친 사례. 동심원 외곽 박막화가 심화되며, <code>T01</code>(온도)과 <code>T02</code>(유량) 검사 모두 이상(ABNORMAL) 반응을 보입니다.</p>
+    </div>
+    <div class="col-item">
+      <h3>M03 · C01 + C05 (실제 불량 + 계측 왜곡)</h3>
+      <p>실제 히터 외곽 온도 저하(<code>C01</code>)가 발생한 상태에서 광학 계측기 외곽 편향(<code>C05</code>)까지 겹친 사례. 겉보기 두께 불균일이 실제보다 과장되어 나타나며, 계측기만 고쳐도 실제 불량이 남습니다.</p>
+    </div>
+  </div>
+
+  <figure>
+    <p class="fig-title">v2는 v1의 단일 선택(Softmax) 구조를 원인별 독립 확률(Sigmoid)과 다중 종료 규칙으로 확장한다</p>
+    <svg class="chart-svg" viewBox="0 0 720 330" width="100%" role="img" aria-label="v1 단일 원인 파이프라인과 v2 복합 원인 파이프라인 구조 비교 도식">
+      <defs>
+        <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+        <marker id="arr-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#4338CA"/>
+        </marker>
+      </defs>
+
+      <!-- Row 1: v1 Baseline -->
+      <text x="16" y="34" font-size="15" font-weight="700" fill="#334155" font-family="var(--font-sans)">v1 기준선 (동결 · 단일 원인)</text>
+      <g class="pt-group">
+        <title>v1 입력: 결측·드리프트 없는 23개 센서 또는 12개 웨이퍼맵</title>
+        <rect x="16" y="48" width="196" height="84" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+        <text x="114" y="79" font-size="14" font-weight="700" fill="#0F172A" text-anchor="middle">청정 센서 / 웨이퍼맵</text>
+        <text x="114" y="102" font-size="13" fill="#475569" text-anchor="middle">단일 정답 C00~C05</text>
+        <text x="114" y="120" font-size="12.5" fill="#475569" font-family="var(--font-mono)" text-anchor="middle">data/generated/</text>
+      </g>
+      <line x1="212" y1="90" x2="254" y2="90" stroke="#475569" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+      <g class="pt-group">
+        <title>v1 모델: Softmax 다항 로지스틱 회귀 (원인 6개 확률 합 = 1)</title>
+        <rect x="262" y="48" width="204" height="84" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+        <text x="364" y="79" font-size="14" font-weight="700" fill="#0F172A" text-anchor="middle">Softmax 다항 분류</text>
+        <text x="364" y="102" font-size="13" fill="#475569" text-anchor="middle">원인 6개 중 1개 선택</text>
+        <text x="364" y="120" font-size="12.5" fill="#475569" font-family="var(--font-mono)" text-anchor="middle">Σ P(Ck | x) = 1.0</text>
+      </g>
+      <line x1="466" y1="90" x2="508" y2="90" stroke="#475569" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+      <g class="pt-group">
+        <title>v1 4단계 종료 규칙: 검사 1회가 ABNORMAL 판정이면 즉시 종료</title>
+        <rect x="516" y="48" width="188" height="84" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+        <text x="610" y="79" font-size="14" font-weight="700" fill="#0F172A" text-anchor="middle">단일 종료 추천 (4단계)</text>
+        <text x="610" y="102" font-size="13" fill="#475569" text-anchor="middle">ABNORMAL 1회 시 종료</text>
+        <text x="610" y="120" font-size="12.5" fill="#475569" font-family="var(--font-mono)" text-anchor="middle">Accuracy · Cost</text>
+      </g>
+
+      <!-- Divider -->
+      <line x1="16" y1="164" x2="704" y2="164" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="5 5"/>
+
+      <!-- Row 2: v2 Realistic Extension -->
+      <text x="16" y="196" font-size="15" font-weight="700" fill="#312E81" font-family="var(--font-sans)">v2 산업 밀착형 확장 (별도 브랜치 · noisy_fab + multi_cause)</text>
+      <g class="pt-group">
+        <title>v2 입력: 문헌 오차 기반 드리프트·10~20% 결측 + 복합 3쌍(M01~M03)</title>
+        <rect x="16" y="210" width="196" height="92" rx="6" fill="#FFFFFF" stroke="#4338CA" stroke-width="2"/>
+        <text x="114" y="241" font-size="14" font-weight="700" fill="#312E81" text-anchor="middle">드리프트·결측 + 복합 3쌍</text>
+        <text x="114" y="264" font-size="13" fill="#334155" text-anchor="middle">다중 라벨 is_C01~is_C05</text>
+        <text x="114" y="284" font-size="12.5" fill="#4338CA" font-family="var(--font-mono)" text-anchor="middle">data/generated_v2/</text>
+      </g>
+      <line x1="212" y1="256" x2="254" y2="256" stroke="#4338CA" stroke-width="2" marker-end="url(#arr-indigo)"/>
+
+      <g class="pt-group">
+        <title>v2 모델: 원인별 독립 Sigmoid 이진 분류로 동시 발생 확률 추정</title>
+        <rect x="262" y="210" width="204" height="92" rx="6" fill="#FFFFFF" stroke="#4338CA" stroke-width="2"/>
+        <text x="364" y="241" font-size="14" font-weight="700" fill="#312E81" text-anchor="middle">Sigmoid 다중 라벨 분류</text>
+        <text x="364" y="264" font-size="13" fill="#334155" text-anchor="middle">예: C03 86% AND C04 72%</text>
+        <text x="364" y="284" font-size="12.5" fill="#4338CA" font-family="var(--font-mono)" text-anchor="middle">P(Ck=1 | x) ∈ [0, 1]</text>
+      </g>
+      <line x1="466" y1="256" x2="508" y2="256" stroke="#4338CA" stroke-width="2" marker-end="url(#arr-indigo)"/>
+
+      <g class="pt-group">
+        <title>v2 4단계 종료 규칙: 1개 확인 후에도 잔여 의심 확률이 임계값 이상이면 추가 검사 추천</title>
+        <rect x="516" y="210" width="188" height="92" rx="6" fill="#FFFFFF" stroke="#4338CA" stroke-width="2"/>
+        <text x="610" y="241" font-size="14" font-weight="700" fill="#312E81" text-anchor="middle">다중 종료 추천 (4단계)</text>
+        <text x="610" y="264" font-size="13" fill="#334155" text-anchor="middle">잔여 확률 ≥ τ 이면 계속</text>
+        <text x="610" y="284" font-size="12.5" fill="#4338CA" font-family="var(--font-mono)" text-anchor="middle">Exact Match · Recall</text>
+      </g>
+    </svg>
+    <figcaption>
+      v1과 v2의 입력·모델·4단계 종료 규칙 비교. v1의 <code>Softmax</code>는 모든 원인 확률의 합을 1로 강제해 동시 발생을 표현하기 어렵지만, v2의 <code>Sigmoid</code>는 원인별로 독립 확률을 산출해 두 원인의 동시 의심을 자연스럽게 표현합니다.
+    </figcaption>
+  </figure>
+</section>
+
+<section class="sec sec-rule">
+  <h2>1~3단계가 바뀌면 4~6단계도 연동되므로, 단계별 수정 범위를 미리 합의해야 한다</h2>
+  <div class="measure">
+    <p>
+      1~3단계는 프로젝트의 기반 데이터와 초기 확률을 공급하는 영역이므로, v2로 확장할 때 4~6단계 팀원의 작업 범위도 함께 조정됩니다. 아래 표는 조원들과 회의할 때 각자 무엇이 추가되는지 한눈에 확인할 수 있도록 정리한 연동 명세입니다.
+    </p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>단계 · 영역</th>
+          <th>v1 (기존 유지 · 동결)</th>
+          <th>v2 추가·변경 범위 (별도 파일·브랜치)</th>
+          <th>팀원 합의 필요 포인트</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="strong-cell">1단계 · 설계</td>
+          <td><code>01-process.md</code> (단일 C00~C05)</td>
+          <td><code>04-realistic-scenario-v2.md</code> 신설 — 잡음 크기(R1·R2·R5 연계), 복합 3쌍 물리 중첩 및 결합 우도(noisy-OR 등) 정의</td>
+          <td>복합 3쌍(<code>M01~M03</code>) 선정 동의</td>
+        </tr>
+        <tr>
+          <td class="strong-cell">2단계 · 데이터</td>
+          <td><code>generate_fabcheck_data.py</code> → <code>data/generated/</code></td>
+          <td><code>generate_fabcheck_data_v2.py</code> → <code>data/generated_v2/</code>에 드리프트·결측 로그 및 다중 라벨 정답(<code>is_C01~is_C05</code>) 생성</td>
+          <td>결측률(10~20%) 및 복합 사례 비율 합의</td>
+        </tr>
+        <tr>
+          <td class="strong-cell">3단계 · 모델</td>
+          <td><code>train_cause_model.py</code> (Softmax, 2트랙)</td>
+          <td><code>train_cause_model_v2.py</code> — 결측 대치(train 중앙값+결측 지시자) + 원인별 독립 <code>Sigmoid</code> L2 로지스틱 회귀·보정</td>
+          <td>다중 라벨 지표(Macro F1, Subset Acc, Hamming Loss) 공유</td>
+        </tr>
+        <tr>
+          <td class="strong-cell">4단계 · 추천</td>
+          <td>1회 <code>ABNORMAL</code> 확인 시 즉시 종료</td>
+          <td><strong>다중 종료 규칙</strong> — 1개 원인을 확인해도 잔여 의심 원인 확률이 임계값(예: 0.30) 이상이면 다음 최적 검사 추천</td>
+          <td class="indigo-cell">잔여 확률 종료 임계값(τ) 및 최대 검사 횟수 합의</td>
+        </tr>
+        <tr>
+          <td class="strong-cell">5단계 · UI</td>
+          <td>단일 1순위 원인 강조 표시</td>
+          <td>복수 의심 원인 동시 배지(예: <code>C03 86%</code> · <code>C04 72%</code>) + 상단 v1 / v2 시나리오 전환 토글</td>
+          <td class="indigo-cell">시제품 화면 내 다중 원인 결과 표시 방식 합의</td>
+        </tr>
+        <tr>
+          <td class="strong-cell">6단계 · 평가</td>
+          <td>단일 원인 정확도 · 평균 비용/시간</td>
+          <td>기존 비용·시간 지표에 <strong>복합 원인 완전 규명률(Exact Match)</strong> 및 <strong>원인별 재현율(Recall)</strong> 추가</td>
+          <td class="indigo-cell">A~D 전략 비교 기준에 v2 트랙 포함 여부 확정</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec sec-rule">
+  <h2>자소서와 반도체 면접에서는 '근거 있는 확장'이 유리하고 '순환 논리·미연동'이 불리하다</h2>
+  <div class="measure">
+    <p>
+      실제 산업과 맞닿은 시나리오를 만드는 것 자체는 취업 준비와 반도체 공정·데이터 직무 면접에서 분명한 강점이 됩니다. 다만 모든 아이디어를 한꺼번에 넣기보다, <strong>면접관의 압박 질문에 논리적으로 방어할 수 있는 확장</strong>과 <strong>오히려 역질문을 부르는 확장</strong>을 냉정하게 구분해야 합니다.
+    </p>
+  </div>
+
+  <figure>
+    <p class="fig-title">noisy_fab과 복합 3쌍은 산업·면접 효과가 크고, C99와 32조합 전체는 방어력 대비 위험이 높다</p>
+    <svg class="chart-svg" viewBox="0 0 700 390" width="100%" role="img" aria-label="확장 후보별 산업·면접 설득력 대 팀 통합 부담 2x2 사분면 차트">
+      <!-- Plot area: x 90..650 (width 560), y 42..322 (height 280) -->
+      <!-- Quadrant subtle shading (open, no heavy boxes) -->
+      <rect x="90" y="42" width="280" height="140" fill="#EEF2FF" opacity="0.65"/>
+      <rect x="370" y="182" width="280" height="140" fill="#FEF3C7" opacity="0.5"/>
+
+      <!-- Axes & midlines -->
+      <line x1="90" y1="182" x2="650" y2="182" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <line x1="370" y1="42" x2="370" y2="322" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <line x1="90" y1="322" x2="650" y2="322" stroke="#334155" stroke-width="1.5"/>
+      <line x1="90" y1="42" x2="90" y2="322" stroke="#334155" stroke-width="1.5"/>
+
+      <!-- Quadrant corner hints -->
+      <text x="104" y="64" font-size="13" font-weight="600" fill="#312E81">최우선 채택 (고효과 · 저부담)</text>
+      <text x="636" y="64" font-size="13" font-weight="600" fill="#334155" text-anchor="end">팀 합의 후 채택 (고효과 · 협업 필요)</text>
+      <text x="636" y="310" font-size="13" font-weight="600" fill="#78350F" text-anchor="end">보류·제외 권장 (방어 약화 · 고부담)</text>
+
+      <!-- Axis labels -->
+      <text x="370" y="356" font-size="13.5" font-weight="600" fill="#334155" text-anchor="middle">팀 통합 난이도 및 가정 리스크 (낮음 → 높음)</text>
+      <text x="28" y="182" font-size="13.5" font-weight="600" fill="#334155" text-anchor="middle" transform="rotate(-90 28 182)">산업 Fit 및 면접 설득력 (낮음 → 높음)</text>
+
+      <!-- Point 1: v1 Baseline -->
+      <g class="pt-group">
+        <title>v1 기준선 (단일 원인 + wafermap_only): 구현 완료, 발표 기준선으로 동결</title>
+        <circle cx="155" cy="210" r="8" fill="#64748B"/>
+        <text x="171" y="215" font-size="14" font-weight="600" fill="#334155">v1 기준선 (완료 · 동결)</text>
+      </g>
+
+      <!-- Point 2: noisy_fab (Recommended #1) -->
+      <g class="pt-group">
+        <title>noisy_fab (센서 드리프트·결측): 4단계 알고리즘 수정 없이 즉시 연동 가능, 문헌 오차 근거 확보</title>
+        <circle cx="215" cy="108" r="10" fill="#4338CA"/>
+        <text x="233" y="105" font-size="14.5" font-weight="700" fill="#312E81">noisy_fab (1순위 추천)</text>
+        <text x="233" y="123" font-size="12.5" fill="#475569">문헌 오차 기반 · 4단계 무수정 연동</text>
+      </g>
+
+      <!-- Point 3: multi_cause 3 pairs (Recommended #2 with team) -->
+      <g class="pt-group">
+        <title>multi_cause 대표 3쌍: 4~6단계 조별 합의 연동 시 면접 차별화 최대</title>
+        <circle cx="435" cy="88" r="10" fill="#4338CA"/>
+        <text x="453" y="85" font-size="14.5" font-weight="700" fill="#312E81">multi_cause 3쌍 (2순위 추천)</text>
+        <text x="453" y="103" font-size="12.5" fill="#475569">조 전체 4~6단계 연동 전제</text>
+      </g>
+
+      <!-- Point 4: C99 Unknown (Hold) -->
+      <g class="pt-group">
+        <title>C99 미지 원인: 합성 데이터 순환 논리 역질문 위험 + 4단계 검사 추천 흐름 단절</title>
+        <circle cx="485" cy="242" r="9" fill="#B45309"/>
+        <text x="502" y="239" font-size="14" font-weight="700" fill="#78350F">C99 미지 원인 (보류)</text>
+        <text x="502" y="257" font-size="12.5" fill="#78350F">합성 순환 논리 · 흐름 단절</text>
+      </g>
+
+      <!-- Point 5: All 32 combinations (Exclude) -->
+      <g class="pt-group">
+        <title>32개 전체 조합: 표본 희소화 및 우도표 가정 과다로 제외</title>
+        <circle cx="575" cy="288" r="8" fill="#B45309"/>
+        <text x="559" y="285" font-size="13.5" font-weight="600" fill="#78350F" text-anchor="end">32조합 전체 (제외)</text>
+      </g>
+    </svg>
+    <figcaption>
+      각 확장 후보의 산업 밀착도·면접 방어력(세로축)과 팀 통합 부담·가정 리스크(가로축) 비교.
+    </figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>확장 항목</th>
+          <th>판정</th>
+          <th>자소서·반도체 면접에서의 유불리 근거</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="strong-cell">noisy_fab<br>(드리프트·결측)</td>
+          <td class="indigo-cell">유리 · 채택</td>
+          <td>현직자가 가장 먼저 묻는 <em>"실제 FDC 로그의 잡음·결측을 어떻게 처리했나"</em>에 정면 대응. 1단계 문헌 오차 바닥선(<code>R1</code>·<code>R2</code>·<code>R5</code>)을 잡음 범위의 근거로 제시할 수 있어 방어력이 매우 높음.</td>
+        </tr>
+        <tr>
+          <td class="strong-cell">multi_cause<br>(연쇄 3쌍 + 팀 연동)</td>
+          <td class="indigo-cell">유리 · 채택</td>
+          <td>단일 원인 한계를 넘어 실제 챔버 연쇄 불량(<code>C03+C04</code> 등)까지 데이터·다중 라벨 모델·4단계 다중 종료 조건·6단계 비용 평가로 일관 연동하면 학부 프로젝트를 넘는 차별화 사례가 됨.</td>
+        </tr>
+        <tr>
+          <td class="strong-cell">C99<br>(미지 원인 탐지)</td>
+          <td class="amber-cell">불리 · 보류</td>
+          <td>실제 Fab 데이터 없이 임의로 만든 가짜 미지 원인을 탐지하는 구조는 <em>"본인이 만든 규칙을 본인이 찾은 것 아닌가"</em>라는 순환 논리 역질문을 받기 쉽고, 4단계 비용 최적화 검사 추천 흐름과도 끊어짐.</td>
+        </tr>
+        <tr>
+          <td class="strong-cell">팀 미연동 확장<br>(1~3단계만 변경)</td>
+          <td class="amber-cell">불리 · 회피</td>
+          <td>1~3단계만 복합 원인으로 늘려놓고 4~6단계가 단일 원인에 머물면 <em>"복합 원인을 설계해 놓고 왜 최종 추천·비용 검증에는 쓰지 않았나"</em>라는 질문을 피하기 어려움. 반드시 팀 합의 후 4~6단계와 함께 추진.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="full-band">
+  <h2>자소서·면접에서 산만해지지 않게 묶는 한 줄 스토리와 팀 회의 체크리스트</h2>
+  <p class="star-headline">
+    "깨끗한 이상적 환경(v1)뿐 아니라 센서 잡음·결측과 복합 불량이 섞인 현실 Fab 환경(v2)에서도, FabCheck의 비용 대비 정보이득 추천 전략이 기준 전략보다 검사 비용과 장비 정지 시간을 일관되게 절감함을 검증했다."
+  </p>
+
+  <div class="two-col">
+    <div class="band-col">
+      <h3>자소서 · 면접용 STAR 구조 정리</h3>
+      <ul class="clean-list">
+        <li><strong>Situation / Problem (문제 인식)</strong>: 1차(v1) 단일 원인·청정 센서 시나리오에서는 초기 정확도가 <code>99.65%</code>로 과도하게 높아, 실제 Fab의 센서 불확실성과 연쇄 복합 불량 환경을 대변하기 어려웠다.</li>
+        <li><strong>Action (공학적 해결)</strong>: 1단계 문헌 오차 바닥선(<code>R1</code>·<code>R2</code>·<code>R5</code>)을 근거로 센서 드리프트·결측(<code>noisy_fab</code>)과 물리적 연쇄 복합 3쌍(<code>multi_cause</code>)을 팀 표준 v2 시나리오로 확장하고, 3단계 <code>Sigmoid</code> 다중 라벨 모델과 4단계 다중 종료 조건을 함께 재설계했다.</li>
+        <li><strong>Result (정량 검증)</strong>: 이상적 기준선(v1)과 현장 잡음·복합 불량 환경(v2) 모두에서 4가지 전략(A~D)을 동일 사례로 비교해, 원인 규명 정확도를 유지하면서 총 검사 비용과 장비 정지 시간을 일관되게 줄임을 입증했다.</li>
+      </ul>
+    </div>
+    <div class="band-col">
+      <h3>팀 회의 합의 체크리스트 (3가지 안건)</h3>
+      <ol class="clean-list">
+        <li><strong>확장 범위 선택</strong>: v2를 1단계 <code>noisy_fab</code>만 먼저 적용할지, <code>noisy_fab + multi_cause(3쌍)</code>까지 한 세트로 갈지 조원 합의.</li>
+        <li><strong>4~6단계 연동 일정 확인</strong>: 4단계 다중 종료 조건(임계값 τ), 5단계 복수 원인 UI 표시, 6단계 복합 규명률(Exact Match·Recall) 집계 가능 여부 확인.</li>
+        <li><strong>v1 동결 및 분리 규칙 확인</strong>: 기존 v1 파일(<code>01-process.md</code>, <code>03-model-report.md</code>, <code>generate_fabcheck_data.py</code>, <code>train_cause_model.py</code>)은 발표 기준선으로 보존하고, v2는 별도 브랜치·파일로 분리 개발.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<p class="footer-note">
+  문서 버전: v2 확장 제안서 초안 (팀 합의 전 · v1 미변경). 원본 마크다운: <code>docs/1-plan/v2-realistic-scenario-proposal.md</code>. 조별 합의 결과에 따라 v2 확정 설계서 및 HTML 시나리오 보고서 v2.0에 반영합니다.
+</p>
+
+</main>
+</body>
+</html>
