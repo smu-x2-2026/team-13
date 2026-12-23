@@ -2,6 +2,9 @@
 
 | 영역 | 고른 것 | 후보(버린 것) | 고른 이유·버린 이유(써 본 근거) | 막힌 점과 해결 |
 |---|---|---|---|---|
-| DB·인증 |  |  |  |  |
-| 배포 |  |  |  |  |
-| LLM API |  |  |  |  |
+| 백엔드 프레임워크 | **FastAPI** (Python 3.13, Pydantic v2, Uvicorn) | Django REST Framework, Node.js(Express/NestJS), Spring Boot | 기존 AI 모델(`train_nine_scenario_model_v2.py`)과 추천 엔진(`recommendation_engine.py`)이 순수 Python(NumPy/pandas)으로 구현되어 있어 동일 런타임에서 직접 호출(ms 단위 응답) 가능. Node/Java는 Python을 이중 호출해야 해 복잡·지연 증가. Pydantic v2 자동 입력 검증과 `/docs`(Swagger UI)·`/openapi.json` 자동 생성으로 React 협업 효율 극대화. | 로컬 기본 `/usr/bin/python3`(3.9)에 의존성 부재 → `requirements.txt` 명시 및 Python 3.13 환경 표준화. |
+| 아키텍처 패턴 | **3계층 모듈러 모놀리스** (`routers` → `services` → `db`) + 기동 시 메모리 캐싱 | 단일 파일 스크립트, 마이크로서비스(MSA)·Kafka·Redis | 웨이퍼 1,800건·소수 동시 사용자 규모에서 MSA는 네트워크 오류·배포 복잡도만 키우는 과설계. 3계층 모듈러 모놀리스로 화면별 라우터·추천 로직·DB를 깔끔히 분리하고, 서버 시작(`lifespan`) 시 CSV·모델·우도표 무결성을 검증·캐싱해 매 요청 디스크 I/O 제거. | 진단 API에서 `truth.csv`가 노출될 위험 → `data_store`에서 진단용 DTO와 평가용 정답 테이블을 물리적으로 분리. |
+| DB·영속성 | **`DATABASE_URL` 추상화 Repository** (로컬 기본 **SQLite**, 배포 시 **PostgreSQL** 호환) | 인메모리 딕셔너리 전용, PostgreSQL 로컬 설치 강제 | 인메모리만 쓰면 서버 재시작 시 점검 이력·사용자 설정이 증발해 완성도 저하. 반대로 로컬부터 PostgreSQL 설치를 강제하면 팀원 세팅 장벽 증가. SQLite(`sqlite3` 기본 내장)를 기본값으로 두어 설치 0초로 영구 저장·리포트 내보내기를 확보하고, Repository 추상화로 배포 환경에서는 환경변수 1줄로 PostgreSQL 전환 가능하게 설계. | SQLite DB 파일(`.db`)의 Git 오커밋 방지 → `.gitignore`에 `/data/*.db` 등록 예정. |
+| AI 추론·비용 최적화 | **자체 경량 NumPy ML 모델 (`v2_nine_scenario`) + 자체 베이즈/정보이득 엔진** | 외부 유료 LLM API (OpenAI/Gemini), PyTorch/XGBoost | 외부 유료 API 호출 비용 **0원**, 사내 보안(폐쇄망) 요구가 강한 반도체 팹 환경에도 적합. `val`(360건) 비교에서 9-시나리오 직접 분류 모델(`T=0.25`)이 멀티라벨 변환 대비 Log-Loss `-74.0%`, Classwise ECE `-68.7%`, FabCheck 평균 비용 `8.40만 원`으로 압도적 우위 검증. | `test`(360건) 평가 누수 방지 → 백엔드 시뮬레이션 API에 `ALLOW_TEST_EVAL=false` 기본 가드 적용. |
+| 프론트엔드 연동·인증 | **React + OpenAPI/Swagger + CORS (`5173`/`3000`)**, 인증 없음(`PRD Won't`) | GraphQL, 자체 로그인/RBAC | 팀 프론트엔드가 React 채택 예정이며, 표준 REST JSON + Swagger `/docs`가 학습 곡선이 가장 낮고 협업 속도가 빠름. `PRD.md` 범위상 로그인·결제는 제외. | React 개발 포트 차이(Vite `5173` vs Next/CRA `3000`) → 두 Origin 모두 기본 CORS 허용 및 `CORS_ORIGINS` 환경변수 지원. |
+| 배포·환경 통일 | **로컬 `uvicorn` + 선택적 `Dockerfile`** | Kubernetes(K8s), 서버리스 Lambda | K8s는 현 프로젝트 규모에 과도한 운영 부담. 로컬 즉시 실행과 함께 마지막 단계에서 `Dockerfile`을 제공해 macOS/Windows 간 Python 버전·패키지 차이를 해소하고 Render/Fly.io/Cloud Run 등 단일 컨테이너 배포 즉시 가능. | — |

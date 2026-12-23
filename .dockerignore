@@ -1,0 +1,14 @@
+.git/
+.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.DS_Store
+data/CVD/
+data/CVD.zip
+data/generated/
+data/*.db
+data/*.db-*
+docs/
+prototype/
+tests/
