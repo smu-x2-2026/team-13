@@ -404,7 +404,7 @@ class SessionService:
         assert refreshed is not None
         return self._build_session_response(refreshed)
 
-    def simulate_step(self, session_id: str, test_id: str, repeat_id: int) -> SessionResponse:
+    def preview_step(self, session_id: str, test_id: str, repeat_id: int) -> str:
         rec = self.db.get_session(session_id)
         if rec is None:
             raise FabCheckAPIError(
@@ -428,9 +428,12 @@ class SessionService:
                 message=f"검사 {test_id}는 이미 이 세션에서 수행되었습니다.",
                 detail={"session_id": session_id, "test_id": test_id},
             )
-        outcome = self.store.reveal_single_latent_outcome(
+        return self.store.reveal_single_latent_outcome(
             case_id=rec["case_id"], test_id=test_id, repeat_id=repeat_id
         )
+
+    def simulate_step(self, session_id: str, test_id: str, repeat_id: int) -> SessionResponse:
+        outcome = self.preview_step(session_id, test_id, repeat_id)
         return self.apply_step(session_id=session_id, test_id=test_id, outcome=outcome)
 
     def export_session(

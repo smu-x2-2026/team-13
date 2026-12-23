@@ -37,11 +37,11 @@ const client = new QueryClient({
   },
 });
 const links = [
-  ["/", LayoutDashboard, "Dashboard", "공정 현황"],
-  ["/wafers", Disc3, "Wafer Analysis", "웨이퍼 분석"],
-  ["/sessions", Workflow, "Troubleshooting", "순차 검사"],
-  ["/performance", ChartNoAxesCombined, "Performance", "전략 비교"],
-  ["/settings", Settings2, "Settings", "검사 설정"],
+  ["/", LayoutDashboard, "Dashboard"],
+  ["/wafers", Disc3, "Wafer Analysis"],
+  ["/sessions", Workflow, "Troubleshooting"],
+  ["/performance", ChartNoAxesCombined, "Performance"],
+  ["/settings", Settings2, "Settings"],
 ] as const;
 function App() {
   const h = useQuery({
@@ -80,9 +80,6 @@ function App() {
       </aside>
       <main>
         <header>
-          <span>
-            PECVD <span className="slash">/</span> SiO₂ 박막 분석
-          </span>
           <span
             className={"badge " + (h.isError ? "FAIL" : h.data ? "PASS" : "")}
           >
@@ -93,7 +90,6 @@ function App() {
         <div className="body">
           <div className="title">
             <h1>{page[2]}</h1>
-            <span>{page[3]}</span>
           </div>
           <Routes>
             <Route path="/" element={<Dashboard />} />

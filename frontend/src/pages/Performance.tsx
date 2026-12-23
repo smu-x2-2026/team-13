@@ -206,6 +206,10 @@ export default function Performance() {
                   type="number"
                   domain={["dataMin", "dataMax"]}
                   dataKey="downtime_rate_krw10k_per_min"
+                  ticks={sensitivity.data.points.map(
+                    (point) => point.downtime_rate_krw10k_per_min,
+                  )}
+                  interval={0}
                 />
                 <YAxis />
                 <Tooltip />

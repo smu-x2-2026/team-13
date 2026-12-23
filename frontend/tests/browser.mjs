@@ -25,15 +25,17 @@ const result = async (path, fn, method = "POST") => {
   return r.json();
 };
 try {
-  const base = "http://127.0.0.1:5173";
+  const base = process.env.FABCHECK_TEST_URL || "http://127.0.0.1:5173";
   await p.goto(base);
   await p.locator(".ring").waitFor();
   await p.getByText("● 서버 연결됨").waitFor();
+  assert.equal(await p.locator(".stats svg, .title span").count(), 0);
   await link("Wafer Analysis");
   await click("시연 사례");
   await p.locator("svg.wafer").waitFor();
   assert.equal(await p.locator(".wafer g").count(), 49);
   assert.equal(await p.locator(".prob").count(), 9);
+  assert.equal(await p.locator(".deviations dd").count(), 3);
   await p.screenshot({ path: ".local/wafer.png" });
   await link("트러블슈팅 시작 →");
   const initial = await result("/api/sessions", () => click("새 세션 시작"));
@@ -48,19 +50,24 @@ try {
   p.on("request", (r) => {
     if (r.url().endsWith(path + "/step") && r.method() === "POST") sent++;
   });
+  const submit = p.getByRole("button", { name: "결과 반영", exact: true });
+  assert(await submit.isDisabled());
+  await click("판독 보류");
+  assert.equal(sent, 0);
   const held = await result(path + "/step", () =>
-    p.getByRole("button", { name: "보류", exact: true }).evaluate((b) => {
+    submit.evaluate((b) => {
       b.click();
       b.click();
     }),
   );
-  await p.getByText(/판독 보류/).waitFor();
+  await p.getByText(/판독 보류 · 확률/).waitFor();
   assert.equal(sent, 1);
   assert.deepEqual(held.current_probs, initial.current_probs);
   assert(held.costs.total_cost_krw10k > 0 && held.costs.total_duration_min > 0);
   assert(!held.remaining_tests.includes("T02"));
   await pick("T01");
-  const changed = await result(path + "/step", () => click("이상"));
+  await click("이상");
+  const changed = await result(path + "/step", () => click("결과 반영"));
   assert.notDeepEqual(held.current_probs, changed.current_probs);
   assert(
     Math.abs(Object.values(changed.current_probs).reduce((a, b) => a + b) - 1) <
@@ -88,18 +95,26 @@ try {
     console.log(format, text.length);
   }
   const next = await result("/api/sessions", () => click("새 세션 시작"));
-  const auto = await result(
-    "/api/sessions/" + next.session_id + "/simulate-step",
-    () => click("시연 결과 자동 입력"),
+  const nextPath = "/api/sessions/" + next.session_id;
+  const preview = await result(nextPath + "/preview-step", () =>
+    click("예시 결과 적용"),
   );
+  await p.locator('button[aria-pressed="true"]').waitFor();
+  await p.getByLabel("예시 실험 회차").selectOption("2");
+  assert(await submit.isDisabled());
+  await p.getByLabel("예시 실험 회차").selectOption("1");
+  await click("예시 결과 적용");
+  const auto = await result(nextPath + "/step", () => click("결과 반영"));
+  assert.equal(auto.history[0].outcome, preview);
   assert.equal(auto.history.length, 1);
   await p.getByLabel("과거 세션").selectOption(initial.session_id);
   await p.getByText(/2\. T01/).waitFor();
   const third = await result("/api/sessions", () => click("새 세션 시작"));
   await pick("T01");
+  await click("정상");
   const normal = await result(
     "/api/sessions/" + third.session_id + "/step",
-    () => click("정상"),
+    () => click("결과 반영"),
   );
   assert.equal(normal.history[0].outcome, "NORMAL");
   console.log("NORMAL", normal.current_probs);
@@ -119,7 +134,7 @@ try {
   await link("Wafer Analysis");
   await click("+ 신규 웨이퍼 추론");
   const spec = await (
-    await p.request.get("http://127.0.0.1:8000/openapi.json")
+    await p.request.get((process.env.VITE_API_BASE_URL || "http://127.0.0.1:8000") + "/openapi.json")
   ).json();
   const sample = spec.components.schemas.PredictRequest.examples[0];
   for (const [k, v] of Object.entries(sample))

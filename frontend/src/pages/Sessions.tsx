@@ -29,8 +29,7 @@ const status = {
 const labels = {
   NORMAL: "정상",
   ABNORMAL: "이상",
-  HOLD: "보류",
-  AUTO: "시연 결과 자동 입력",
+  HOLD: "판독 보류",
 };
 type Action = keyof typeof labels;
 export default function Sessions() {
@@ -146,6 +145,28 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
     queryKey: ["case", s.case_id, s.model_key],
     queryFn: () => api.detail(s.case_id, s.model_key),
   });
+  const [choice, setChoice] = useState<{
+    outcome: Action;
+    test: string;
+    stage: number;
+    example?: number;
+  }>();
+  const selected =
+    choice?.test === rec?.test_id && choice?.stage === history.length
+      ? choice
+      : undefined;
+  const testId = rec?.test_id as S["SessionStepRequest"]["test_id"];
+  const preview = useMutation({
+    mutationFn: () => api.preview(id, { test_id: testId, repeat_id: repeat }),
+    onMutate: () => setChoice(undefined),
+    onSuccess: (outcome) =>
+      setChoice({
+        outcome,
+        test: testId,
+        stage: history.length,
+        example: repeat,
+      }),
+  });
   const lock = useRef(false);
   const [uncertain, block] = useState(false);
   const restore = useMutation({
@@ -158,12 +179,8 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
     },
   });
   const step = useMutation({
-    mutationFn: (a: Action) => {
-      const test_id = rec.test_id as S["SessionStepRequest"]["test_id"];
-      return a === "AUTO"
-        ? api.auto(id, { test_id, repeat_id: repeat })
-        : api.step(id, { test_id, outcome: a });
-    },
+    mutationFn: (outcome: Action) => api.step(id, { test_id: testId, outcome }),
+    onMutate: () => setChoice(undefined),
     onSuccess: (v) => {
       sync(v);
       inspect(-1);
@@ -180,7 +197,8 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
   const download = useMutation({
     mutationFn: (f: "markdown" | "csv") => api.export(id, f),
   });
-  const busy = step.isPending || uncertain || restore.isPending;
+  const busy =
+    preview.isPending || step.isPending || uncertain || restore.isPending;
   const i = index < 0 ? history.length - 1 : index;
   const before =
     i > 0
@@ -207,9 +225,6 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
           {s.stop_reason && <span className="badge HOLD">{s.stop_reason}</span>}
         </div>
       </div>
-      <small>
-        {id} · {s.model_key}
-      </small>
       <section className="stats">
         {[
           [
@@ -289,34 +304,73 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
             <p>
               소요 {rec.duration_min}분 · 정지 {rec.downtime_min}분
             </p>
-            <div className="actions">
-              {(["NORMAL", "ABNORMAL", "HOLD", "AUTO"] as const).map((a) => (
+            <fieldset className="result-input" disabled={busy}>
+              <legend>검사 결과 입력</legend>
+              <div className="actions">
+                {(Object.keys(labels) as Action[]).map((outcome) => (
+                  <button
+                    key={outcome}
+                    className={outcome}
+                    aria-pressed={selected?.outcome === outcome}
+                    onClick={() => {
+                      preview.reset();
+                      setChoice({
+                        outcome,
+                        test: testId,
+                        stage: history.length,
+                      });
+                    }}
+                  >
+                    {labels[outcome]}
+                  </button>
+                ))}
+              </div>
+              <div className="actions example-row">
+                <label>
+                  예시 실험 회차
+                  <select
+                    value={repeat}
+                    onChange={(e) => {
+                      setRepeat(+e.target.value);
+                      preview.reset();
+                      if (selected?.example) setChoice(undefined);
+                    }}
+                  >
+                    {[1, 2, 3].map((n) => (
+                      <option key={n} value={n}>
+                        {n}회차
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="example" onClick={() => preview.mutate()}>
+                  {preview.isPending ? "조회 중…" : "예시 결과 적용"}
+                </button>
+              </div>
+              <Notice error={preview.error} />
+              <div className="row confirmation">
+                <span role="status">
+                  {selected
+                    ? (selected.example
+                        ? "예시 " + selected.example + "회차"
+                        : "직접 선택") +
+                      " · " +
+                      labels[selected.outcome]
+                    : "검사 결과를 선택하세요."}
+                </span>
                 <button
-                  className={a}
-                  key={a}
-                  disabled={busy}
+                  className="primary"
+                  disabled={!selected || busy}
                   onClick={() => {
-                    if (lock.current || busy) return;
+                    if (!selected || lock.current || busy) return;
                     lock.current = true;
-                    step.mutate(a);
+                    step.mutate(selected.outcome);
                   }}
                 >
-                  {labels[a]}
+                  결과 반영
                 </button>
-              ))}
-            </div>
-            <label>
-              시연 반복 번호
-              <select
-                value={repeat}
-                disabled={busy}
-                onChange={(e) => setRepeat(+e.target.value)}
-              >
-                {[1, 2, 3].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-            </label>
+              </div>
+            </fieldset>
           </article>
         ) : (
           <article className="recommend">
@@ -341,7 +395,7 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
               엔트로피 {fmt(chart[0].h, 4)} → {fmt(s.entropy_bits, 4)} bit
             </p>
             <a className="text" href="#report">
-              점검 리포트 보기 ↓
+              점검 이력 보기 ↓
             </a>
           </article>
         )}
@@ -376,7 +430,14 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
                     <td>{fmt(r.total_cost_krw10k)}</td>
                     <td>{fmt(r.score_bits_per_krw10k, 7)}</td>
                     <td>
-                      <button disabled={busy} onClick={() => select(r.test_id)}>
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          preview.reset();
+                          setChoice(undefined);
+                          select(r.test_id);
+                        }}
+                      >
                         {r === rec ? "선택됨" : "선택"}
                       </button>
                     </td>

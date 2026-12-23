@@ -1,13 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  CircleDot,
-  ScanLine,
-  TriangleAlert,
-  Radio,
-  ArrowUpRight,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -52,37 +46,14 @@ export default function Dashboard() {
   const path = "/wafers?" + (split === "all" ? "" : "split=" + split + "&");
   const cards = [
     [
-      CircleDot,
       "전체 웨이퍼",
       fmt(s.total_wafers),
       "장",
       "정상 " + fmt(s.pass_wafers) + "장",
-      "#594bea",
     ],
-    [
-      TriangleAlert,
-      "불량률",
-      fmt(s.fail_rate_pct),
-      "%",
-      "불량 " + fmt(s.fail_wafers) + "장",
-      "#de544f",
-    ],
-    [
-      ScanLine,
-      "평균 불균일도",
-      fmt(s.mean_nu_pct),
-      "%",
-      "NU 기준 ≤ 3%",
-      "#137f83",
-    ],
-    [
-      Radio,
-      "센서 결측률",
-      fmt(s.sensor_missing_rate_pct),
-      "%",
-      "공정 센서 9종",
-      "#347bce",
-    ],
+    ["불량률", fmt(s.fail_rate_pct), "%", "불량 " + fmt(s.fail_wafers) + "장"],
+    ["평균 불균일도", fmt(s.mean_nu_pct), "%", "NU 기준 ≤ 3%"],
+    ["센서 결측률", fmt(s.sensor_missing_rate_pct), "%", "공정 센서 9종"],
   ] as const;
   let end = 0;
   const ring = d.by_predicted_scenario
@@ -113,14 +84,9 @@ export default function Dashboard() {
         </div>
       </div>
       <section className="stats">
-        {cards.map(([Icon, title, n, unit, note, color]) => (
+        {cards.map(([title, n, unit, note]) => (
           <article key={title}>
-            <div className="row">
-              {title}
-              <b className="ico" style={{ color, background: color + "12" }}>
-                <Icon size={19} />
-              </b>
-            </div>
+            {title}
             <strong>
               {n} <small>{unit}</small>
             </strong>
@@ -151,7 +117,6 @@ export default function Dashboard() {
               </Link>
             ))}
           </div>
-          <small>챔버를 선택하면 불량 웨이퍼 목록으로 이동합니다.</small>
         </article>
         <article>
           <div className="row">
@@ -211,12 +176,10 @@ export default function Dashboard() {
         </div>
         <ResponsiveContainer width="100%" height={225}>
           <AreaChart
-            data={d.lot_trend
-              .slice(-range)
-              .map((t) => ({
-                ...t,
-                failRate: +((t.fail / t.total) * 100).toFixed(2),
-              }))}
+            data={d.lot_trend.slice(-range).map((t) => ({
+              ...t,
+              failRate: +((t.fail / t.total) * 100).toFixed(2),
+            }))}
             margin={{ top: 22, right: 28, left: -15 }}
           >
             <defs>
