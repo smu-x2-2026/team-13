@@ -45,8 +45,7 @@ button,
   letter-spacing: -1px;
   padding: 0 10px;
 }
-.brand b,
-.ico {
+.brand b {
   display: grid;
   place-items: center;
   width: 35px;
@@ -88,11 +87,11 @@ footer svg {
 main {
   margin-left: 222px;
 }
-header,
 .row {
   justify-content: space-between;
 }
 header {
+  justify-content: flex-end;
   background: white;
   padding: 0 3%;
   height: 64px;
@@ -100,10 +99,6 @@ header {
   font-size: 13px;
   font-weight: 600;
   color: #556177;
-}
-.slash {
-  margin: 0 9px;
-  color: #bcc3d1;
 }
 .body {
   max-width: 1560px;
@@ -184,14 +179,12 @@ button:disabled {
   cursor: wait;
   opacity: 0.5;
 }
-.primary,
-.AUTO {
+.primary {
   color: white;
   background: var(--purple);
   border-color: transparent;
 }
-.primary:hover,
-.AUTO:hover {
+.primary:hover {
   color: white;
   background: #4839ce;
 }
@@ -443,6 +436,55 @@ td input {
 .prob small {
   min-width: 58px;
 }
+.wafer-size {
+  font-size: 16px;
+  font-weight: 600;
+  color: #465571;
+}
+.deviations {
+  margin: 8px 0 0;
+}
+.deviations div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+.deviations dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.result-input legend {
+  font-weight: 700;
+  margin-bottom: 10px;
+  padding: 0;
+}
+.result-input [aria-pressed="true"] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.example-row {
+  align-items: flex-end;
+}
+.result-input .example {
+  background: white;
+  color: var(--purple);
+  border-color: #bcb4ff;
+}
+.result-input .example:hover {
+  border-color: var(--purple);
+}
+.confirmation {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  font-size: 14px;
+}
+.confirmation button:disabled {
+  cursor: not-allowed;
+}
 .recommend {
   border-color: #cac5fa;
   background: linear-gradient(150deg, #efedff, #fff 70%);
@@ -540,10 +582,6 @@ fieldset {
   .stats article {
     padding: 11px;
     font-size: 12px;
-  }
-  .stats .ico {
-    width: 25px;
-    height: 25px;
   }
   .stats strong {
     font-size: 21px;

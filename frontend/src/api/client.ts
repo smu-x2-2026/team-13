@@ -88,8 +88,8 @@ export const api = {
     request<Session>("/sessions", body),
   step: (id: string, body: S["SessionStepRequest"]) =>
     request<Session>(session(id) + "/step", body),
-  auto: (id: string, body: S["SimulateStepRequest"]) =>
-    request<Session>(session(id) + "/simulate-step", body),
+  preview: (id: string, body: S["SimulateStepRequest"]) =>
+    request<S["SessionStepRequest"]["outcome"]>(session(id) + "/preview-step", body),
   async export(id: string, format: "markdown" | "csv") {
     const file = await (
       await response(session(id) + "/export?format=" + format)

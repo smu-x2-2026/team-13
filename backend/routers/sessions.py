@@ -9,6 +9,7 @@ from fastapi.responses import Response
 
 from backend.schemas import (
     CreateSessionRequest,
+    OutcomeType,
     SessionListItemSchema,
     SessionResponse,
     SessionStepRequest,
@@ -55,6 +56,19 @@ def apply_step(
 ) -> SessionResponse:
     return _get_service(request).apply_step(
         session_id=session_id, test_id=payload.test_id, outcome=payload.outcome
+    )
+
+
+@router.post(
+    "/{session_id}/preview-step",
+    response_model=OutcomeType,
+    summary="선택한 검사와 회차의 예시 결과만 조회 (세션 변경 없음)",
+)
+def preview_step(
+    session_id: str, payload: SimulateStepRequest, request: Request
+) -> str:
+    return _get_service(request).preview_step(
+        session_id=session_id, test_id=payload.test_id, repeat_id=payload.repeat_id
     )
 
 

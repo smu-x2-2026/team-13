@@ -1,4 +1,4 @@
-"""FabCheck FastAPI 백엔드 16개 엔드포인트 통합 테스트.
+"""FabCheck FastAPI 백엔드 엔드포인트 통합 테스트.
 
 정상·경계·오류(400/403/404/422)·정답 누수 차단·SQLite 재기동 영속성·9개 센서 결측 추론을 검증한다.
 """
@@ -61,7 +61,7 @@ class TestFabCheckBackendAPI(unittest.TestCase):
         ro = self.client.get("/openapi.json")
         self.assertEqual(ro.status_code, 200)
         ops = sum(len(v) for v in ro.json()["paths"].values())
-        self.assertEqual(ops, 16)
+        self.assertEqual(ops, 17)
 
     def test_dashboard_and_cases_filtering(self) -> None:
         rd_all = self.client.get("/api/dashboard?split=all")
@@ -193,12 +193,20 @@ class TestFabCheckBackendAPI(unittest.TestCase):
 
         # 시연용 simulate-step 1회 수행
         next_test = s1["recommendations"][0]["test_id"]
+        preview = self.client.post(
+            f"/api/sessions/{sid}/preview-step", json={"test_id": next_test, "repeat_id": 1}
+        )
+        self.assertEqual(preview.status_code, 200)
+        unchanged = self.client.get(f"/api/sessions/{sid}").json()
+        for key in ("current_probs", "costs", "history", "remaining_tests"):
+            self.assertEqual(unchanged[key], s1[key])
         r_sim = self.client.post(
             f"/api/sessions/{sid}/simulate-step", json={"test_id": next_test, "repeat_id": 1}
         )
         self.assertEqual(r_sim.status_code, 200)
         s2 = r_sim.json()
         self.assertEqual(len(s2["history"]), 2)
+        self.assertEqual(s2["history"][-1]["outcome"], preview.json())
 
         # 새 앱 인스턴스 재기동 후 SQLite 영속 복원 및 리포트 다운로드 검증
         restarted_app = create_app(settings=BackendSettings(database_url=self.db_url))

@@ -28,6 +28,37 @@ const fields: Record<string, string> = {
   r105_std_nm: "105 mm 표준편차",
   r140_std_nm: "140 mm 표준편차",
 };
+const featureNames: Record<string, string> = {
+  ...fields,
+  ...Object.fromEntries(
+    Object.entries(sensors).map(([k, v]) => [k, v.split(" (")[0]]),
+  ),
+  NU_pct: "박막 두께 불균일도",
+  gap_nm: "중심·외곽 두께 차이",
+  center_nm: "중심부 두께",
+  temp_diff_C: "중심·외곽 온도 차이",
+  pressure_mean_err_Torr: "평균 압력 오차",
+};
+function Deviations({ text }: { text: string }) {
+  return (
+    <dl className="deviations">
+      {text.split(";").map((item) => {
+        const match = item.trim().match(/^(\w+)\s*\(([+-]?\d+(?:\.\d+)?)σ\)$/);
+        if (!match) return null;
+        const [, key, z] = match;
+        return (
+          <div key={key}>
+            <dt>{featureNames[key] ?? key}</dt>
+            <dd>
+              {Number(z) > 0 ? "↑ " : Number(z) < 0 ? "↓ " : ""}
+              {z.replace(/^[+-]/, "")}σ
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
 function Inference({ data: d }: { data: S["InitialInferenceSchema"] }) {
   return (
     <article>
@@ -38,8 +69,8 @@ function Inference({ data: d }: { data: S["InitialInferenceSchema"] }) {
         </span>
       </div>
       <Probs p={d.probs_all} />
-      <h3>주요 이탈 변수</h3>
-      {d.top_features || "없음"}
+      <h3>정상 대비 주요 이탈 항목</h3>
+      {d.top_features ? <Deviations text={d.top_features} /> : "없음"}
     </article>
   );
 }
@@ -144,7 +175,7 @@ function Detail({ id, model }: { id: string; model: Model }) {
         <article>
           <div className="row">
             <h2>웨이퍼 두께 분포</h2>
-            <small>{values.length}점 · 300 mm</small>
+            <span className="wafer-size">{values.length}점 · 300 mm</span>
           </div>
           <svg
             className="wafer"
