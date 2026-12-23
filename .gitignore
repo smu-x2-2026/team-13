@@ -8,5 +8,12 @@ dist/
 .DS_Store
 /data/generated/
 /data/CVD/
+/data/*.db
+/data/*.db-journal
+/data/*.db-shm
+/data/*.db-wal
+/.venv/
 /scripts/__pycache__/
 /tests/__pycache__/
+/backend/__pycache__/
+/backend/**/__pycache__/
