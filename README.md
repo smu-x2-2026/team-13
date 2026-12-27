@@ -123,32 +123,14 @@ flowchart TD
 
 ## 04. 시스템 구조
 
-```mermaid
-flowchart LR
-    subgraph DATA["데이터"]
-        X["공정 기록과 두께 측정값"]
-        T["검사 비용과 시간"]
-        L["원인별 검사 결과 분포"]
-    end
-    subgraph ENGINE["분석 엔진"]
-        M["AI 초기 확률 추정"]
-        R["정보이득과 비용 계산"]
-        U["베이즈 확률 갱신"]
-    end
-    subgraph WEB["웹 프로그램"]
-        V["공정 현황과 웨이퍼맵"]
-        Q["추천 검사와 결과 입력"]
-        P["전략별 성과 비교"]
-    end
-    X --> V
-    X --> M --> R
-    T --> R
-    L --> R
-    L --> U
-    R --> Q
-    Q --> U --> R
-    R --> S["전략별 시뮬레이션"] --> P
-```
+![FabCheck AI 시스템 및 알고리즘 흐름도 (요약본)](docs/5-spec/images/fabcheck_system_flow_simple.png)
+
+<details>
+<summary>상세 알고리즘 순서도 보기 (26개 연산 노드 · 6개 분기 게이트 · 클릭 시 원본 확대)</summary>
+
+![FabCheck AI 상세 알고리즘 순서도](docs/5-spec/images/fabcheck_system_flow_detailed.png)
+
+</details>
 
 원인 정답은 학습과 평가에만 사용한다. 시뮬레이터가 미리 생성한 검사 결과는 해당 검사를 선택한 뒤에만 분석 엔진에 전달한다.
 
