@@ -41,17 +41,26 @@ button,
 .brand {
   font-size: 23px;
   font-weight: 800;
-  letter-spacing: -1px;
-  padding: 0 10px;
+  letter-spacing: -0.9px;
+  padding: 0 8px;
 }
-.brand b {
-  display: grid;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  border-radius: 11px;
-  color: white;
-  background: linear-gradient(140deg, #897dff, #4834da);
+.brand svg {
+  flex-shrink: 0;
+  display: block;
+}
+.brand-word {
+  display: inline-flex;
+  align-items: baseline;
+  line-height: 1;
+}
+.brand-fab {
+  color: #0f172a;
+}
+.brand-check {
+  background: linear-gradient(90deg, #2563eb, #0d9488);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 aside > small {
   margin: 46px 13px 12px;

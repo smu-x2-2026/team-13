@@ -8,6 +8,7 @@ import {
   makeSurfaceData,
   spacedLabels,
 } from "../src/components/WaferSurface3D";
+import { BrandLockup, BrandMark } from "../src/components/BrandLogo";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -111,4 +112,14 @@ it("hides axis labels that would overlap", () => {
   ]);
   expect(spacedLabels([40, 20, 0], 15)).toEqual([true, true, true]);
   expect(spacedLabels([], 15)).toEqual([]);
+});
+it("renders the FabCheck brand lockup and simplified vs full marks", () => {
+  const lockup = render(<BrandLockup />);
+  expect(lockup.getByLabelText("FabCheck").textContent).toBe("FabCheck");
+  expect(lockup.container.querySelectorAll("circle")).toHaveLength(5);
+
+  cleanup();
+  const full = render(<BrandMark variant="light" />);
+  expect(full.container.querySelectorAll("circle")).toHaveLength(9);
+  expect(full.container.querySelectorAll("path")).toHaveLength(3);
 });
