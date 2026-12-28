@@ -74,17 +74,19 @@ function App() {
         </footer>
       </aside>
       <main>
-        <header>
-          <span
-            className={"badge " + (h.isError ? "FAIL" : h.data ? "PASS" : "")}
-          >
-            ●{" "}
-            {h.isError ? "서버 연결 실패" : h.data ? "서버 연결됨" : "연결 중"}
-          </span>
-        </header>
         <div className="body">
           <div className="title">
             <h1>{page[2]}</h1>
+            <span
+              className={"badge " + (h.isError ? "FAIL" : h.data ? "PASS" : "")}
+            >
+              ●{" "}
+              {h.isError
+                ? "서버 연결 실패"
+                : h.data
+                  ? "서버 연결됨"
+                  : "연결 중"}
+            </span>
           </div>
           <Routes>
             <Route path="/" element={<Dashboard />} />

@@ -2,10 +2,10 @@ import { useId, useMemo } from "react";
 import { contours } from "d3-contour";
 import { type S } from "../api/client";
 
-type Point = S["WaferPointSchema"];
-type Coordinate = { x: number; y: number };
-const radius = 150;
-const bands = [
+export type Point = S["WaferPointSchema"];
+export type Coordinate = { x: number; y: number };
+export const radius = 150;
+export const bands = [
   { upper: 93, label: "< 93", rgb: [49, 23, 114] },
   { upper: 95, label: "93–<95", rgb: [34, 65, 205] },
   { upper: 97, label: "95–<97", rgb: [21, 134, 230] },
@@ -101,7 +101,8 @@ const gridSize = 156;
 const gridStep = 2;
 const mapSize = gridSize * gridStep;
 
-function makeDistribution(points: Point[]) {
+// Shared by the 2D and 3D views. Coordinates are in wafer radii.
+export function makeEstimate(points: Point[]) {
   const coordinates = points.map((p) => ({
     x: p.x_mm / radius,
     y: p.y_mm / radius,
@@ -113,6 +114,13 @@ function makeDistribution(points: Point[]) {
     points.map((p) => p.thickness_nm),
   );
   if (!estimate) return null;
+  return { estimate, hull };
+}
+
+function makeDistribution(points: Point[]) {
+  const model = makeEstimate(points);
+  if (!model) return null;
+  const { estimate, hull } = model;
 
   const values = Array.from({ length: gridSize ** 2 }, (_, i) =>
     estimate({
@@ -233,7 +241,7 @@ export function Distribution({ points }: { points: Point[] }) {
   );
 }
 
-export function DistributionScale() {
+export function DistributionScale({ pale = false }: { pale?: boolean }) {
   return (
     <div className="wafer-band-legend">
       <strong>두께 (nm)</strong>
@@ -252,8 +260,8 @@ export function DistributionScale() {
           ))}
       </ul>
       <div className="wafer-edge-key">
-        <span aria-hidden="true" />
-        외삽 영역
+        <span aria-hidden="true" className={pale ? "pale" : undefined} />
+        외삽 영역 (추정)
       </div>
     </div>
   );

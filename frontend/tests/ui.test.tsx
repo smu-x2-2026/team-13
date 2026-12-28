@@ -4,6 +4,10 @@ import { render, cleanup } from "@testing-library/react";
 import { api, ApiError, type Settings } from "../src/api/client";
 import { validate } from "../src/pages/Settings";
 import { Notice, Probs, ids } from "../src/components/UI";
+import {
+  makeSurfaceData,
+  spacedLabels,
+} from "../src/components/WaferSurface3D";
 import { BrandLockup, BrandMark } from "../src/components/BrandLogo";
 afterEach(() => {
   cleanup();
@@ -69,6 +73,45 @@ it("converts common server error", async () => {
   await expect(api.detail("bad", "direct_nine_scenario")).rejects.toMatchObject(
     { status: 404, message: "없는 사례" },
   );
+});
+it("builds the 3D wafer surface from the same interpolation as the 2D map", () => {
+  // A tilted plane, which the thin-plate spline reproduces exactly.
+  const points = [-100, -50, 0, 50, 100].flatMap((x_mm, i) =>
+    [-100, -50, 0, 50, 100].map((y_mm, j) => ({
+      point_id: i * 5 + j + 1,
+      radius_mm: Math.hypot(x_mm, y_mm),
+      x_mm,
+      y_mm,
+      thickness_nm: 100 + (3 * x_mm) / 150,
+    })),
+  );
+  const surface = makeSurfaceData(points)!;
+  const { positions, uvs } = surface;
+  expect(surface.mean).toBeCloseTo(100);
+  expect(positions).toHaveLength((1 + 48 * 128) * 3);
+  expect(Math.max(...surface.indices)).toBe(48 * 128);
+  expect(positions[1]).toBeCloseTo(0);
+  expect(uvs[1]).toBe(0.25);
+  // First vertex of the outermost ring sits at (1, 0) wafer radii: 103 nm.
+  const edge = 1 + 47 * 128;
+  expect(positions[edge * 3]).toBeCloseTo(1);
+  expect(positions[edge * 3 + 1]).toBeCloseTo(3);
+  expect(Math.floor(uvs[edge * 2] * 9)).toBe(6);
+  expect(uvs[edge * 2 + 1]).toBe(0.75);
+  expect(surface.lo).toBeCloseTo(97);
+  expect(surface.hi).toBeCloseTo(103);
+  expect(makeSurfaceData(points.slice(0, 2))).toBeNull();
+});
+it("hides axis labels that would overlap", () => {
+  expect(spacedLabels([40, 30, 20, 10, 0], 15)).toEqual([
+    true,
+    false,
+    true,
+    false,
+    true,
+  ]);
+  expect(spacedLabels([40, 20, 0], 15)).toEqual([true, true, true]);
+  expect(spacedLabels([], 15)).toEqual([]);
 });
 it("renders the FabCheck brand lockup and simplified vs full marks", () => {
   const lockup = render(<BrandLockup />);

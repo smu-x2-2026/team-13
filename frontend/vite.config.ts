@@ -7,6 +7,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("/node_modules/")) {
+            // Loaded only with the lazy 3D wafer view.
+            if (id.includes("/node_modules/three/")) return "three";
             if (
               /\/(recharts|victory-vendor|d3-[^/]+|@reduxjs|react-redux)\//.test(
                 id,

@@ -29,7 +29,9 @@ try {
   await p.goto(base);
   await p.locator(".ring").waitFor();
   await p.getByText("● 서버 연결됨").waitFor();
-  assert.equal(await p.locator(".stats svg, .title span").count(), 0);
+  assert.equal(await p.locator(".stats svg").count(), 0);
+  assert.equal(await p.locator("header").count(), 0);
+  await p.locator(".title").getByText("● 서버 연결됨").waitFor();
   await link("Wafer Analysis");
   await click("시연 사례");
   const map = p.getByRole("img", {
@@ -53,16 +55,45 @@ try {
       );
     }),
   );
-  assert.equal(await overlay.count(), 49);
+  assert.equal(await overlay.count(), 0);
   assert.equal(
     await p.getByRole("list", { name: "두께 구간" }).locator("li").count(),
     9,
   );
   const toggle = p.getByRole("checkbox", { name: "측정점 표시" });
+  assert(!(await toggle.isChecked()));
+  await toggle.check();
+  assert.equal(await overlay.count(), 49);
   await toggle.uncheck();
   assert.equal(await overlay.count(), 0);
+  await click("3D 표면");
+  const surface = p.getByRole("img", {
+    name: "RBF 3D 두께 표면과 외곽 외삽 영역",
+  });
+  await surface.waitFor();
+  await p.locator("canvas[data-vertices='6145']").waitFor();
+  assert.equal(await map.count(), 0);
+  assert.equal(
+    await p.getByRole("list", { name: "두께 구간" }).locator("li").count(),
+    9,
+  );
+  const lower = p.getByRole("button", { name: "높이 과장 줄이기" });
+  const raise = p.getByRole("button", { name: "높이 과장 늘리기" });
+  await lower.click();
+  await p.getByText("1 nm를 약 2.3 mm로 과장").waitFor();
+  assert(await lower.isDisabled());
+  for (let i = 0; i < 7; i++) await raise.click();
+  await p.getByText("1 nm를 약 18.0 mm로 과장").waitFor();
+  assert(await raise.isDisabled());
+  for (let i = 0; i < 4; i++) await lower.click();
+  await p.getByText("1 nm를 약 9.0 mm로 과장").waitFor();
+  for (const name of ["시점 확대", "시점 축소", "시점 초기화"])
+    await click(name);
+  await surface.screenshot({ path: ".local/wafer-3d.png" });
+  await click("2D 분포도");
+  await map.waitFor();
+  assert.equal(await surface.count(), 0);
   await click("49점 보기");
-  await p.locator("svg.wafer").waitFor();
   assert.equal(await p.locator(".wafer g").count(), 49);
   await click("2D 분포도");
   assert.equal(await overlay.count(), 0);
@@ -70,6 +101,40 @@ try {
   assert.equal(await overlay.count(), 49);
   assert.equal(await p.locator(".prob").count(), 9);
   assert.equal(await p.locator(".deviations dd").count(), 3);
+  const modelSelect = p.getByLabel("추론 모델");
+  const detailPath = "/api/cases/V2CASE00223";
+  const fetchConverted = p.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === detailPath &&
+      url.searchParams.get("model_key") === "multilabel_converted9"
+    );
+  });
+  await modelSelect.selectOption("multilabel_converted9");
+  assert.equal(new URL(p.url()).searchParams.get("id"), "V2CASE00223");
+  assert(await map.isVisible());
+  const converted = await fetchConverted;
+  assert.equal(converted.status(), 200);
+  assert.equal(
+    (await converted.json()).initial_inference.model_key,
+    "multilabel_converted9",
+  );
+  await p.locator(".deviations").waitFor();
+  assert.equal(
+    await p.locator(".inference-card .inference-action a").count(),
+    1,
+  );
+  assert(
+    (
+      await p
+        .getByRole("link", { name: "트러블슈팅 시작 →" })
+        .getAttribute("href")
+    ).includes("model=multilabel_converted9"),
+  );
+  await modelSelect.selectOption("direct_nine_scenario");
+  assert.equal(new URL(p.url()).searchParams.get("id"), "V2CASE00223");
+  await p.locator(".deviations").waitFor();
+  assert(await map.isVisible());
   await p.screenshot({ path: ".local/wafer.png" });
   await link("트러블슈팅 시작 →");
   const initial = await result("/api/sessions", () => click("새 세션 시작"));
@@ -115,10 +180,11 @@ try {
     changed.status,
     changed.stop_reason,
   );
-  await p.getByText(/2\. T01/).waitFor();
+  await p.getByRole("button", { name: "1. 유량 검증 T02 · 판독 보류" }).waitFor();
+  await p.getByRole("button", { name: "2. 온도 측정 T01 · 이상" }).waitFor();
   await p.screenshot({ path: ".local/session.png" });
   await p.reload();
-  await p.getByText(/2\. T01/).waitFor();
+  await p.getByText(/2\. 온도 측정/).waitFor();
   for (const format of ["Markdown", "CSV"]) {
     const [file] = await Promise.all([
       p.waitForEvent("download"),
@@ -142,7 +208,7 @@ try {
   assert.equal(auto.history[0].outcome, preview);
   assert.equal(auto.history.length, 1);
   await p.getByLabel("과거 세션").selectOption(initial.session_id);
-  await p.getByText(/2\. T01/).waitFor();
+  await p.getByText(/2\. 온도 측정/).waitFor();
   const third = await result("/api/sessions", () => click("새 세션 시작"));
   await pick("T01");
   await click("정상");
@@ -181,7 +247,8 @@ try {
     click("실시간 추론 실행"),
   );
   assert(prediction.missing_sensors.length > 0);
-  await p.getByText("1순위 추천 검사").waitFor();
+  await p.getByText("추천 검사 1순위").waitFor();
+  await p.locator(".test-name").waitFor();
   console.log(
     "predict",
     prediction.predicted_scenario,

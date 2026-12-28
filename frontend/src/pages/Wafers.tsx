@@ -1,12 +1,23 @@
-import { useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, direct, type S, type Model, type Cases } from "../api/client";
-import { demo, fmt, ids, Models, Notice, pct, Probs } from "../components/UI";
+import {
+  demo,
+  fmt,
+  ids,
+  Models,
+  names,
+  Notice,
+  pct,
+  Probs,
+  TestName,
+} from "../components/UI";
 import {
   Distribution,
   DistributionScale,
 } from "../components/WaferDistribution";
+const Surface = lazy(() => import("../components/WaferSurface3D"));
 const sensors: Record<string, string> = {
   temp_center_C: "중앙 온도 (°C)",
   temp_edge_C: "외곽 온도 (°C)",
@@ -63,18 +74,35 @@ function Deviations({ text }: { text: string }) {
     </dl>
   );
 }
-function Inference({ data: d }: { data: S["InitialInferenceSchema"] }) {
+function Inference({
+  data: d,
+  action,
+}: {
+  data: S["InitialInferenceSchema"];
+  action?: ReactNode;
+}) {
   return (
-    <article>
-      <div className="row">
-        <h2>초기 시나리오 확률</h2>
-        <span className="badge">
-          {d.predicted_scenario} · {fmt(d.entropy_bits, 4)} bit
+    <article className="inference-card">
+      <h2>초기 시나리오 확률</h2>
+      <p className="inference-summary">
+        예측{" "}
+        <strong>
+          {d.predicted_scenario} {names[d.predicted_scenario]}
+        </strong>{" "}
+        ·{" "}
+        <span className="help" tabIndex={0} aria-describedby="entropy-help">
+          불확실성(엔트로피) <strong>{fmt(d.entropy_bits, 4)} bit</strong>
         </span>
-      </div>
+        <span className="tooltip" role="tooltip" id="entropy-help">
+          0에 가까울수록 예측이 한 시나리오에 몰려 있습니다.
+          <br />
+          예측이 맞다는 뜻은 아닙니다.
+        </span>
+      </p>
       <Probs p={d.probs_all} />
       <h3>정상 대비 주요 이탈 항목</h3>
       {d.top_features ? <Deviations text={d.top_features} /> : "없음"}
+      {action}
     </article>
   );
 }
@@ -133,12 +161,10 @@ function Predict({ model }: { model: Model }) {
         <div className="grid">
           <Inference data={m.data} />
           <article>
-            <h2>1순위 추천 검사</h2>
+            <h2>추천 검사 1순위</h2>
             {r ? (
               <>
-                <h3>
-                  {r.test_id} · {r.test_name}
-                </h3>
+                <TestName id={r.test_id} official={r.test_name} />
                 <p>{r.rationale}</p>
               </>
             ) : (
@@ -152,15 +178,31 @@ function Predict({ model }: { model: Model }) {
   );
 }
 function Detail({ id, model }: { id: string; model: Model }) {
-  const [view, setView] = useState<"distribution" | "points">("distribution");
-  const [showPoints, setShowPoints] = useState(true);
+  const [view, setView] = useState<"distribution" | "surface" | "points">(
+    "distribution",
+  );
+  const [showPoints, setShowPoints] = useState(false);
   const isDistribution = view === "distribution";
+  const isSurface = view === "surface";
+  const isPoints = view === "points";
   const q = useQuery({
     queryKey: ["case", id, model],
     queryFn: () => api.detail(id, model),
+    placeholderData: (previous) =>
+      previous?.case_id === id ? previous : undefined,
   });
   const d = q.data;
   if (!d) return <Notice error={q.error} loading />;
+  const action = (
+    <div className="inference-action">
+      <Link
+        className="primary"
+        to={"/sessions?case=" + encodeURIComponent(id) + "&model=" + model}
+      >
+        트러블슈팅 시작 →
+      </Link>
+    </div>
+  );
   const values = d.points.map((p) => p.thickness_nm),
     lo = Math.min(...values),
     hi = Math.max(...values);
@@ -171,12 +213,6 @@ function Detail({ id, model }: { id: string; model: Model }) {
           {id} · 챔버 {d.chamber}{" "}
           <span className={"badge " + d.result}>{d.result}</span>
         </h2>
-        <Link
-          className="primary"
-          to={"/sessions?case=" + encodeURIComponent(id) + "&model=" + model}
-        >
-          트러블슈팅 시작 →
-        </Link>
       </div>
       <div className="grid">
         <article>
@@ -197,13 +233,16 @@ function Detail({ id, model }: { id: string; model: Model }) {
                 2D 분포도
               </button>
               <button
-                aria-pressed={!isDistribution}
-                onClick={() => setView("points")}
+                aria-pressed={isSurface}
+                onClick={() => setView("surface")}
               >
+                3D 표면
+              </button>
+              <button aria-pressed={isPoints} onClick={() => setView("points")}>
                 {values.length}점 보기
               </button>
             </div>
-            {isDistribution && (
+            {!isPoints && (
               <label className="wafer-points-toggle">
                 <input
                   type="checkbox"
@@ -214,85 +253,96 @@ function Detail({ id, model }: { id: string; model: Model }) {
               </label>
             )}
           </div>
-          <div className={isDistribution ? "wafer-distribution" : undefined}>
-            <div className={isDistribution ? "wafer-map wafer" : undefined}>
-              {isDistribution && <Distribution points={d.points} />}
-              <svg
-                className={isDistribution ? "wafer-overlay" : "wafer"}
-                viewBox="-156 -156 312 312"
-                aria-label="웨이퍼 측정점"
+          {isSurface && (
+            <div className="wafer-distribution">
+              <Suspense
+                fallback={
+                  <p className="wafer-map-error" role="status">
+                    3D 표면을 불러오는 중…
+                  </p>
+                }
               >
-                <circle
-                  r="150"
-                  fill={isDistribution ? "none" : "#f3f5fc"}
-                  stroke="#cad1e3"
-                />
-                {!isDistribution &&
-                  [35, 70, 105, 140].map((r) => (
-                    <circle
-                      key={r}
-                      r={r}
-                      stroke="#ced5e8"
-                      strokeDasharray="3 3"
-                      fill="none"
-                    />
-                  ))}
-                {(!isDistribution || showPoints) &&
-                  d.points.map((p) => (
-                    <g
-                      key={p.point_id}
-                      transform={"translate(" + p.x_mm + " " + -p.y_mm + ")"}
-                    >
-                      <title>
-                        #{p.point_id} ({p.x_mm}, {p.y_mm}) mm · {p.thickness_nm}{" "}
-                        nm
-                      </title>
-                      {isDistribution ? (
-                        <circle
-                          r={3}
-                          fill="#ffffff80"
-                          stroke="#253554"
-                          strokeWidth={0.9}
-                        />
-                      ) : (
-                        <>
-                          <circle
-                            r={12}
-                            fill={
-                              "hsl(" +
-                              (215 -
-                                (199 * (p.thickness_nm - lo)) /
-                                  (hi - lo || 1)) +
-                              " 67% 37%)"
-                            }
-                          />
-                          <text
-                            textAnchor="middle"
-                            y="2.5"
-                            fontSize="7.4"
-                            fill="white"
-                          >
-                            {p.thickness_nm.toFixed(1)}
-                          </text>
-                        </>
-                      )}
-                    </g>
-                  ))}
-              </svg>
+                <Surface points={d.points} showPoints={showPoints} />
+              </Suspense>
+              <DistributionScale pale />
             </div>
-            {isDistribution && <DistributionScale />}
-          </div>
-          {!isDistribution && (
+          )}
+          {!isSurface && (
+            <div className={isDistribution ? "wafer-distribution" : undefined}>
+              <div className={isDistribution ? "wafer-map wafer" : undefined}>
+                {isDistribution && <Distribution points={d.points} />}
+                <svg
+                  className={isDistribution ? "wafer-overlay" : "wafer"}
+                  viewBox="-156 -156 312 312"
+                  aria-label="웨이퍼 측정점"
+                >
+                  <circle
+                    r="150"
+                    fill={isDistribution ? "none" : "#f3f5fc"}
+                    stroke="#cad1e3"
+                  />
+                  {!isDistribution &&
+                    [35, 70, 105, 140].map((r) => (
+                      <circle
+                        key={r}
+                        r={r}
+                        stroke="#ced5e8"
+                        strokeDasharray="3 3"
+                        fill="none"
+                      />
+                    ))}
+                  {(!isDistribution || showPoints) &&
+                    d.points.map((p) => (
+                      <g
+                        key={p.point_id}
+                        transform={"translate(" + p.x_mm + " " + -p.y_mm + ")"}
+                      >
+                        <title>
+                          #{p.point_id} ({p.x_mm}, {p.y_mm}) mm ·{" "}
+                          {p.thickness_nm} nm
+                        </title>
+                        {isDistribution ? (
+                          <circle
+                            r={3}
+                            fill="#ffffff80"
+                            stroke="#253554"
+                            strokeWidth={0.9}
+                          />
+                        ) : (
+                          <>
+                            <circle
+                              r={12}
+                              fill={
+                                "hsl(" +
+                                (215 -
+                                  (199 * (p.thickness_nm - lo)) /
+                                    (hi - lo || 1)) +
+                                " 67% 37%)"
+                              }
+                            />
+                            <text
+                              textAnchor="middle"
+                              y="2.5"
+                              fontSize="7.4"
+                              fill="white"
+                            >
+                              {p.thickness_nm.toFixed(1)}
+                            </text>
+                          </>
+                        )}
+                      </g>
+                    ))}
+                </svg>
+              </div>
+              {isDistribution && <DistributionScale />}
+            </div>
+          )}
+          {isPoints && (
             <div className="actions scale">
               {fmt(lo)} nm
               <i />
               {fmt(hi)} nm
             </div>
-          )}
-          {isDistribution && (
-            <p className="wafer-map-note">
-              사선은 가장 바깥 측정점 경계 밖의 RBF 외삽값입니다.
-            </p>
           )}
           <p>
             평균 {fmt(d.wafer_summary.mean_nm)} nm · NU{" "}
@@ -300,7 +350,15 @@ function Detail({ id, model }: { id: string; model: Model }) {
             nm
           </p>
         </article>
-        <Inference data={d.initial_inference} />
+        {q.isPlaceholderData ? (
+          <article className="inference-card">
+            <h2>초기 시나리오 확률</h2>
+            <p role="status">선택한 모델의 결과를 불러오는 중…</p>
+            {action}
+          </article>
+        ) : (
+          <Inference data={d.initial_inference} action={action} />
+        )}
       </div>
       <article>
         <h2>공정 센서 · 결측 {d.missing_sensors.length}개</h2>
@@ -310,7 +368,7 @@ function Detail({ id, model }: { id: string; model: Model }) {
               {label}
               <br />
               {d.sensors[k] == null ? (
-                <span className="badge HOLD">결측</span>
+                <strong className="text-hold">결측</strong>
               ) : (
                 <strong>{d.sensors[k]}</strong>
               )}
@@ -363,7 +421,7 @@ export default function Wafers() {
   function update(k: string, v: string) {
     const p = new URLSearchParams(params);
     if (k !== "id") {
-      p.delete("id");
+      if (k !== "model") p.delete("id");
       p.delete("page");
     }
     if (v) p.set(k, v);
