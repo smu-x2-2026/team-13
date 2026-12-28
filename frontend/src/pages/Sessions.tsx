@@ -11,7 +11,17 @@ import {
   Tooltip,
 } from "recharts";
 import { api, direct, type S, type Session } from "../api/client";
-import { demo, Models, Notice, fmt, pct, Probs, names } from "../components/UI";
+import {
+  demo,
+  Models,
+  Notice,
+  fmt,
+  pct,
+  Probs,
+  names,
+  TestName,
+  tests,
+} from "../components/UI";
 const reasons: Record<string, string> = {
   CONFIDENCE_REACHED: "종료 신뢰도 도달",
   MAX_TESTS_REACHED: "최대 검사 횟수 도달",
@@ -32,6 +42,15 @@ const labels = {
   HOLD: "판독 보류",
 };
 type Action = keyof typeof labels;
+function Outcome({ value }: { value: Action }) {
+  return value === "NORMAL" ? (
+    labels[value]
+  ) : (
+    <strong className={value === "HOLD" ? "text-hold" : "text-abnormal"}>
+      {labels[value]}
+    </strong>
+  );
+}
 export default function Sessions() {
   const [params, set] = useSearchParams(),
     id = params.get("id") || "";
@@ -214,17 +233,9 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
     : [{ n: 0, h: s.entropy_bits }];
   return (
     <>
-      <div className="row">
-        <h2>
-          {s.case_id} · {s.predicted_scenario} {pct(s.top_probability)}
-        </h2>
-        <div className="actions">
-          <span className={"badge " + s.status}>
-            {status[s.status]} · {s.status}
-          </span>
-          {s.stop_reason && <span className="badge HOLD">{s.stop_reason}</span>}
-        </div>
-      </div>
+      <h2>
+        {s.case_id} · {s.predicted_scenario} {pct(s.top_probability)}
+      </h2>
       <section className="stats">
         {[
           [
@@ -280,7 +291,7 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
               <option value={-1}>현재</option>
               {history.map((h, j) => (
                 <option key={j} value={j}>
-                  {h.step_no}단계 · {h.test_id}
+                  {h.step_no}단계 · {tests[h.test_id].short}
                 </option>
               ))}
             </select>
@@ -292,21 +303,19 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
         </article>
         {rec && s.status === "IN_PROGRESS" ? (
           <article className="recommend">
-            <h2>
-              추천 {rec.rank}순위 · {rec.test_id}
-            </h2>
-            <h3>{rec.test_name}</h3>
+            <h2>추천 검사 {rec.rank}순위</h2>
+            <TestName id={rec.test_id} official={rec.test_name} />
             <p>{rec.rationale}</p>
-            <p>
+            <p className="recommend-cost">
               직접비 {rec.direct_fee_krw10k}만 원 + 정지손실{" "}
               {rec.downtime_loss_krw10k}만 원
             </p>
-            <p>
+            <p className="recommend-cost">
               소요 {rec.duration_min}분 · 정지 {rec.downtime_min}분
             </p>
             <fieldset className="result-input" disabled={busy}>
               <legend>검사 결과 입력</legend>
-              <div className="actions">
+              <div className="outcome-buttons">
                 {(Object.keys(labels) as Action[]).map((outcome) => (
                   <button
                     key={outcome}
@@ -387,8 +396,8 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
             </p>
             {history.map((t) => (
               <p key={t.step_no}>
-                {t.step_no}단계 · {t.test_id} {t.outcome} ·{" "}
-                {fmt(t.total_cost_krw10k)}만 원
+                {t.step_no}단계 · {tests[t.test_id].short}{" "}
+                <Outcome value={t.outcome} /> · {fmt(t.total_cost_krw10k)}만 원
               </p>
             ))}
             <p>
@@ -424,7 +433,7 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
                   <tr key={r.test_id} className={r === rec ? "chosen" : ""}>
                     <td>{r.rank}</td>
                     <td>
-                      {r.test_id} · {r.test_name}
+                      {tests[r.test_id].name} <small>{r.test_id}</small>
                     </td>
                     <td>{fmt(r.expected_ig_bits, 5)}</td>
                     <td>{fmt(r.total_cost_krw10k)}</td>
@@ -490,7 +499,10 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
         {history.map((h, j) => (
           <div className="row" key={j}>
             <button onClick={() => inspect(j)}>
-              {h.step_no}. {h.test_id} · {h.outcome}
+              <span>
+                {h.step_no}. {tests[h.test_id].short} <small>{h.test_id}</small>{" "}
+                · <Outcome value={h.outcome} />
+              </span>
             </button>
             <span>
               {fmt(h.entropy_before_bits, 5)} → {fmt(h.entropy_after_bits, 5)}{" "}

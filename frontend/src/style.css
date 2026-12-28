@@ -26,7 +26,6 @@ aside {
 .brand,
 .actions,
 .row,
-header,
 .title,
 .badge,
 nav a,
@@ -90,22 +89,13 @@ main {
 .row {
   justify-content: space-between;
 }
-header {
-  justify-content: flex-end;
-  background: white;
-  padding: 0 3%;
-  height: 64px;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 600;
-  color: #556177;
-}
 .body {
   max-width: 1560px;
   margin: auto;
   padding: 26px 3% 60px;
 }
 .title {
+  justify-content: space-between;
   margin-bottom: 10px;
   gap: 15px;
   color: var(--muted);
@@ -217,22 +207,25 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 .PASS,
-.NORMAL,
-.RESOLVED {
+.NORMAL {
   background: #e6f7f0;
   color: #097753;
 }
 .FAIL,
 .ABNORMAL,
-.ERROR,
 .alert {
   background: #fff0f0;
   color: #b73737;
 }
-.HOLD,
-.UNRESOLVED {
+.HOLD {
   background: #fff4df;
   color: #955200;
+}
+.text-hold {
+  color: #955200;
+}
+.text-abnormal {
+  color: #b73737;
 }
 .alert {
   padding: 14px;
@@ -465,6 +458,19 @@ td input {
   border-color: currentColor;
   box-shadow: inset 0 0 0 1px currentColor;
 }
+.outcome-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.outcome-buttons button {
+  justify-content: center;
+  min-height: 48px;
+  font-size: 15px;
+}
+.outcome-buttons + .example-row {
+  margin-top: 14px;
+}
 .example-row {
   align-items: flex-end;
 }
@@ -499,6 +505,23 @@ td input {
   font-size: 15px;
   line-height: 1.8;
   color: #44506a;
+}
+.test-name {
+  position: relative;
+}
+.test-name .tooltip {
+  right: auto;
+  left: 0;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.test-name small {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.recommend .recommend-cost {
+  color: #172039;
+  font-weight: 700;
 }
 label {
   display: flex;
@@ -561,9 +584,6 @@ fieldset {
   }
   main {
     margin: 0;
-  }
-  header {
-    height: 44px;
   }
   .grid {
     grid-template-columns: minmax(0, 1fr);
@@ -630,7 +650,7 @@ fieldset {
 }
 
 .wafer-controls {
-  margin-top: 12px;
+  margin: 12px 0 10px;
 }
 .wafer-controls [aria-pressed="true"] {
   background: #f0edff;
@@ -697,6 +717,7 @@ fieldset {
   border-radius: 2px;
 }
 .wafer-edge-key {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -711,16 +732,110 @@ fieldset {
   border-radius: 2px;
   background: repeating-linear-gradient(135deg, #fff 0 2px, #79859a 2px 3px, #e4eaf4 3px 5px);
 }
-.wafer-map-note {
-  margin: 8px 0;
-  font-size: 12px;
-  text-align: center;
-  color: var(--muted);
-}
 .wafer-map-error {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
   margin: 0;
   text-align: center;
+}
+.wafer-surface {
+  min-width: 0;
+}
+.wafer-surface-view {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: linear-gradient(#fbfcff, #eef1f9);
+  overflow: hidden;
+}
+.wafer-surface-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.wafer-surface-view canvas:active {
+  cursor: grabbing;
+}
+.wafer-surface-tip {
+  position: absolute;
+  transform: translate(10px, -130%);
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #18253a;
+  color: white;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.wafer-surface-controls {
+  margin-top: 10px;
+}
+.wafer-surface-height {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.wafer-surface-height output {
+  min-width: 42px;
+  text-align: center;
+  font-weight: 600;
+}
+.wafer-surface-ratio {
+  margin: 6px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #33435d;
+}
+.wafer-edge-key span.pale {
+  background: #c9d3ee;
+}
+.wafer-surface-note {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.inference-card {
+  display: flex;
+  flex-direction: column;
+}
+.inference-summary {
+  position: relative;
+  margin: 6px 0 0;
+}
+.inference-summary strong {
+  color: #172039;
+}
+.help {
+  cursor: help;
+  text-decoration: underline dotted #9aa5b8;
+  text-underline-offset: 4px;
+}
+.tooltip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  max-width: 100%;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: #18253a;
+  color: white;
+  font-size: 13px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.help:hover + .tooltip,
+.help:focus-visible + .tooltip {
+  visibility: visible;
+}
+.inference-action {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.inference-action .primary {
+  justify-content: center;
 }
