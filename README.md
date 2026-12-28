@@ -292,15 +292,39 @@ $$
 
 ## 06. 웹 화면 및 백엔드 구현
 
-FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL)와 React + TypeScript 프론트엔드 5개 화면을 구현·연동했다. 실제 사용 흐름 시연 캡처는 [FabCheck_서비스_시연_V2CASE00730.pdf](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf)에서 확인할 수 있다.
+FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL)와 React + TypeScript 프론트엔드(랜딩페이지 + 워크스페이스 5화면)를 구현·연동했다. 실제 사용 흐름 시연 캡처는 [FabCheck_서비스_시연_V2CASE00730.pdf](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf)에서 확인할 수 있다.
 
 | 화면 | 구현된 주요 기능 |
 |---|---|
+| **Landing (`/`)** | 3D 웨이퍼 표면 히어로, 동일 분포·상이 원인 비교, `V2CASE00730` 단계별 작동 체험 및 전략 비용 비교 |
 | **Dashboard** | 챔버·로트별 불량 추이, 규격(평균 `97~103 nm`, `NU ≤ 3%`) 이탈 요약, 필터링 |
-| **Wafer Analysis** | 49점 웨이퍼맵 및 **RBF 보간 연속 두께 분포도**, 반경별 평균·방위각 편차 확인 |
+| **Wafer Analysis** | 49점 웨이퍼맵, **RBF 보간 2D 연속 두께 분포도 및 3D 두께 표면**, 반경별 평균·방위각 편차 확인 |
 | **Troubleshooting** | 9-시나리오 초기 확률, `IG_j / C_j` 추천 순위, 결과(`NORMAL`/`ABNORMAL`/`HOLD`) 입력 및 사전 프리뷰(`preview-step`), 베이즈 갱신·세션 저장·CSV 내보내기 |
-| **Performance** | 동일 사례 기반 4대 전략(A~D) 비용·시간·정확도 비교, 분당 정지 손실(`r`)·신뢰도(`θ`) 민감도 차트 |
+| **Performance** | 동일 사례(`val`) 기반 4대 전략(A~D) 비용·시간·정확도 비교, 분당 정지 손실(`r`) 민감도 차트 |
 | **Settings** | 검사 직접비·소요시간·정지시간, 정지 손실 단가(`r`), 종료 신뢰도(`θ`), 예산/시간 상한 설정 및 영속화 |
+
+### 6.1 주요 실행 화면
+
+> 아래 캡처는 로컬 백엔드·프론트엔드(`v2.1` 합성 데이터, `V2CASE00730` 및 `val` 360건 기준) 실행 화면이다.
+
+![FabCheck Troubleshooting 실행 화면 — V2CASE00730 1단계 검사 후 베이즈 갱신 및 T02 추천](docs/4-ui/screenshots/troubleshooting.png)
+
+<details>
+<summary>전체 실행 화면 더 보기 (Landing · Dashboard · Wafer 2D/3D · Performance)</summary>
+
+| Landing (`/`) | Dashboard (`/dashboard`) |
+|---|---|
+| ![FabCheck Landing 실행 화면](docs/4-ui/screenshots/landing.png) | ![FabCheck Dashboard 실행 화면](docs/4-ui/screenshots/dashboard.png) |
+
+| Wafer Analysis — 2D RBF 분포도 (`V2CASE00730`) | Wafer Analysis — 3D 두께 표면 (`V2CASE00730`) |
+|---|---|
+| ![FabCheck Wafer Analysis 2D 실행 화면](docs/4-ui/screenshots/wafer-analysis-2d.png) | ![FabCheck Wafer Analysis 3D 실행 화면](docs/4-ui/screenshots/wafer-analysis-3d.png) |
+
+**Performance (`/performance`) — `val` 360건 4대 전략 비교 및 정지 손실 단가(`r`) 민감도**
+
+![FabCheck Performance 실행 화면](docs/4-ui/screenshots/performance.png)
+
+</details>
 
 <a id="validation"></a>
 
