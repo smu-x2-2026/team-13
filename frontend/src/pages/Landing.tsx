@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent,
 } from "react";
 import { Link } from "react-router-dom";
 import { BrandLockup } from "../components/BrandLogo";
@@ -24,6 +25,19 @@ const documents = [
   ["데이터 명세", repository + "/blob/main/data/README.md"],
 ];
 
+// Scrolls without adding the section to the browser history, so that going
+// back never lands in the middle of this page.
+function jump(e: MouseEvent<HTMLAnchorElement>) {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const target = document.querySelector<HTMLElement>(e.currentTarget.hash);
+  if (!target) return;
+  e.preventDefault();
+  target.scrollIntoView();
+  // Keyboard focus continues from the section, as with a normal anchor.
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+}
+
 export default function Landing() {
   const [reduce] = useState(
     () =>
@@ -37,10 +51,33 @@ export default function Landing() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.add("landing-page");
+    // The browser would restore the position the visitor left this page from.
+    history.scrollRestoration = "manual";
     const target = document.getElementById(location.hash.slice(1));
+    const top = () => window.scrollTo({ top: 0, behavior: "instant" });
+    const settle = () => window.removeEventListener("scroll", top);
+    let timer = 0;
     if (target) target.scrollIntoView({ behavior: "instant" });
-    else window.scrollTo({ top: 0, behavior: "instant" });
-    return () => root.classList.remove("landing-page");
+    else {
+      top();
+      // The rest of a smooth scroll cut off by leaving can arrive just after
+      // the return.
+      window.addEventListener("scroll", top);
+      timer = window.setTimeout(settle, 300);
+    }
+    // A shared section link works once; coming back opens the top.
+    if (location.hash)
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+    return () => {
+      clearTimeout(timer);
+      settle();
+      root.classList.remove("landing-page");
+      history.scrollRestoration = "auto";
+    };
   }, []);
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 8);
@@ -61,13 +98,19 @@ export default function Landing() {
     <div className={"landing" + (reduce ? " reduce" : "")}>
       <header className={scrolled ? "scrolled" : ""}>
         <div className="wrap">
-          <a href="#hero" aria-label="FabCheck 맨 위로">
+          <a href="#hero" onClick={jump} aria-label="FabCheck 맨 위로">
             <BrandLockup size={36} variant="badge" />
           </a>
           <nav aria-label="구역 이동">
-            <a href="#problem">문제</a>
-            <a href="#how">작동 방식</a>
-            <a href="#compare">전략 비교</a>
+            <a href="#problem" onClick={jump}>
+              문제
+            </a>
+            <a href="#how" onClick={jump}>
+              작동 방식
+            </a>
+            <a href="#compare" onClick={jump}>
+              전략 비교
+            </a>
           </nav>
           <Link
             className={"btn primary" + (pastHero ? " show" : "")}
@@ -94,7 +137,7 @@ export default function Landing() {
                 <Link ref={cta} className="btn primary" to={start}>
                   분석 시작하기
                 </Link>
-                <a className="btn" href="#how">
+                <a className="btn" href="#how" onClick={jump}>
                   작동 방식 보기
                 </a>
               </div>

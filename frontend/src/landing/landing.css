@@ -164,6 +164,10 @@ html.landing-page {
     outline: 2px solid var(--purple);
     outline-offset: 2px;
   }
+  /* Focused by the section menu, not a control. */
+  section:focus {
+    outline: none;
+  }
 
   header {
     position: fixed;
