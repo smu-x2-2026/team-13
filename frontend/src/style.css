@@ -519,8 +519,7 @@ td input {
   position: relative;
 }
 .test-name .tooltip {
-  right: auto;
-  left: 0;
+  max-width: 100%;
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -812,6 +811,7 @@ fieldset {
   flex-direction: column;
 }
 .inference-summary {
+  container-type: inline-size;
   position: relative;
   margin: 6px 0 0;
 }
@@ -823,12 +823,15 @@ fieldset {
   text-decoration: underline dotted #9aa5b8;
   text-underline-offset: 4px;
 }
+.tooltip-anchor {
+  position: relative;
+}
 .tooltip {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
   z-index: 1;
-  max-width: 100%;
+  width: max-content;
   padding: 8px 11px;
   border-radius: 6px;
   background: #18253a;
@@ -836,6 +839,17 @@ fieldset {
   font-size: 13px;
   visibility: hidden;
   pointer-events: none;
+}
+/* Too narrow to start at the text: keep the tooltip inside the card. */
+@container (max-width: 480px) {
+  .tooltip-anchor {
+    position: static;
+  }
+  .tooltip-anchor .tooltip {
+    right: 0;
+    left: auto;
+    max-width: 100%;
+  }
 }
 .help:hover + .tooltip,
 .help:focus-visible + .tooltip {

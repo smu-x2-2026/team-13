@@ -90,13 +90,15 @@ function Inference({
           {d.predicted_scenario} {names[d.predicted_scenario]}
         </strong>{" "}
         ·{" "}
-        <span className="help" tabIndex={0} aria-describedby="entropy-help">
-          불확실성(엔트로피) <strong>{fmt(d.entropy_bits, 4)} bit</strong>
-        </span>
-        <span className="tooltip" role="tooltip" id="entropy-help">
-          0에 가까울수록 예측이 한 시나리오에 몰려 있습니다.
-          <br />
-          예측이 맞다는 뜻은 아닙니다.
+        <span className="tooltip-anchor">
+          <span className="help" tabIndex={0} aria-describedby="entropy-help">
+            불확실성(엔트로피) <strong>{fmt(d.entropy_bits, 4)} bit</strong>
+          </span>
+          <span className="tooltip" role="tooltip" id="entropy-help">
+            0에 가까울수록 예측이 한 시나리오에 몰려 있습니다.
+            <br />
+            예측이 맞다는 뜻은 아닙니다.
+          </span>
         </span>
       </p>
       <Probs p={d.probs_all} />
