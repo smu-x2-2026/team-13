@@ -26,7 +26,7 @@ const result = async (path, fn, method = "POST") => {
 };
 try {
   const base = process.env.FABCHECK_TEST_URL || "http://127.0.0.1:5173";
-  await p.goto(base);
+  await p.goto(base + "/dashboard");
   await p.locator(".ring").waitFor();
   await p.getByText("● 서버 연결됨").waitFor();
   assert.equal(await p.locator(".stats svg").count(), 0);

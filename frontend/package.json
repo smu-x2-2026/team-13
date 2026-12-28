@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "types": "openapi-typescript http://127.0.0.1:8000/openapi.json --default-non-nullable false -o src/api/types.ts && prettier --write src/api/types.ts",
     "test": "vitest run",
-    "e2e": "node tests/browser.mjs"
+    "e2e": "node tests/browser.mjs",
+    "e2e:landing": "node tests/landing.mjs"
   },
   "dependencies": {
     "d3-contour": "^4.0.3",

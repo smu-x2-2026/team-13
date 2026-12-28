@@ -179,11 +179,13 @@ function label(text: string) {
   return sprite;
 }
 
-function createView(
+// `plain` leaves only the surface and its rim, for the landing page.
+export function createView(
   canvas: HTMLCanvasElement,
   data: SurfaceData,
   points: Point[],
   onTip: (tip: Tip | null) => void,
+  plain = false,
 ) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -224,10 +226,9 @@ function createView(
   const faint = new LineBasicMaterial({ color: 0x8b96ab });
   const outline = new BufferGeometry();
   outline.setAttribute("position", new BufferAttribute(data.outline, 3));
-  relief.add(new LineLoop(outline, dark));
+  if (!plain) relief.add(new LineLoop(outline, dark));
 
-  const ticks = bands
-    .slice(0, -1)
+  const ticks = (plain ? [] : bands.slice(0, -1))
     .map(({ upper }) => upper)
     .filter((t) => t >= data.lo - bandStep && t <= data.hi + bandStep);
   const span = ticks.length
@@ -241,7 +242,7 @@ function createView(
       3,
     ),
   );
-  relief.add(new Line(axisLine, faint));
+  if (!plain) relief.add(new Line(axisLine, faint));
   const tickMarks = new BufferGeometry();
   tickMarks.setAttribute(
     "position",
@@ -363,6 +364,8 @@ function createView(
   canvas.dataset.vertices = String(data.positions.length / 3);
 
   return {
+    camera,
+    controls,
     update(exaggeration: number, showPoints: boolean) {
       const scale = nmHeight * exaggeration;
       relief.scale.y = scale;
