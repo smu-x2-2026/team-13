@@ -76,6 +76,53 @@ async function story(p, shot) {
   await shot("compare");
 }
 
+// However the visitor returns to the landing page, it opens at the top.
+async function returns(p) {
+  // Only navigation matters here, so the app may keep waiting for its server.
+  await p.route("**/api/**", () => {});
+  const top = async (step) => {
+    await p.locator("canvas[data-vertices='6145']").waitFor();
+    // The browser restores an old position shortly after the page appears.
+    await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => scrollY), 0, step);
+    assert.equal(await p.evaluate(() => location.hash), "", step);
+  };
+  const near = (id) =>
+    p.waitForFunction(
+      (id) =>
+        Math.abs(document.getElementById(id).getBoundingClientRect().top) < 120,
+      id,
+    );
+  const logo = p.locator(".brand-link");
+  await p.locator(".cta .btn").click();
+  await logo.click();
+  await top("logo");
+  await p.goBack();
+  await logo.waitFor();
+  await p.goBack();
+  await top("back to the page left from the last section");
+  await p.goForward();
+  await logo.waitFor();
+  await p.goForward();
+  await top("forward");
+  await p
+    .getByRole("navigation", { name: "구역 이동" })
+    .getByRole("link", { name: "전략 비교" })
+    .click();
+  await near("compare");
+  await p.locator("header .btn.primary").click();
+  await logo.waitFor();
+  await p.goBack();
+  await top("back after using the section menu");
+  await p.goto("about:blank");
+  await p.goto(base + "/#how");
+  await near("how");
+  await p.locator("header .btn.primary").click();
+  await logo.waitFor();
+  await p.goBack();
+  await top("back after opening a section link");
+}
+
 const desktop = (width, height) => ({ viewport: { width, height } });
 try {
   await Promise.all([
@@ -115,6 +162,7 @@ try {
       assert(Math.abs((await button.boundingBox()).x - box.x) < 1);
     }),
     check("1366", desktop(1366, 768), story),
+    check("returns", desktop(1366, 768), returns),
     check(
       "mobile",
       { ...desktop(375, 812), hasTouch: true, isMobile: true },
