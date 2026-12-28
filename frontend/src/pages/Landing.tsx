@@ -8,6 +8,7 @@ import {
   type MouseEvent,
 } from "react";
 import { Link } from "react-router-dom";
+import { api } from "../api/client";
 import { BrandLockup } from "../components/BrandLogo";
 import { BandLegend } from "../landing/BandLegend";
 import { Compare } from "../landing/Compare";
@@ -78,6 +79,10 @@ export default function Landing() {
       root.classList.remove("landing-page");
       history.scrollRestoration = "auto";
     };
+  }, []);
+  // Wake a sleeping deployed server while the visitor reads this page.
+  useEffect(() => {
+    if (import.meta.env.PROD) api.health().catch(() => {});
   }, []);
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 8);

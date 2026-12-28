@@ -125,16 +125,18 @@ class SimulationService:
             "model_key": payload.model_key,
             **result,
         }
-        self.db.save_simulation_run(
-            run_id=run_id,
-            split=payload.split,
-            model_key=payload.model_key,
-            config=result["config"],
-            summary={
-                "fabcheck_cost_savings_pct": result["fabcheck_cost_savings_pct"],
-                "fabcheck": result["strategies"]["fabcheck"],
-            },
-        )
+        # 공개 데모는 방문자의 실행 기록을 서버에 남기지 않는다.
+        if not self.settings.demo_mode:
+            self.db.save_simulation_run(
+                run_id=run_id,
+                split=payload.split,
+                model_key=payload.model_key,
+                config=result["config"],
+                summary={
+                    "fabcheck_cost_savings_pct": result["fabcheck_cost_savings_pct"],
+                    "fabcheck": result["strategies"]["fabcheck"],
+                },
+            )
         return response
 
     def run_sensitivity(self, payload: SensitivityRequest) -> Dict[str, Any]:

@@ -484,6 +484,8 @@ export interface components {
       db_backend: string;
       /** Allow Test Eval */
       allow_test_eval: boolean;
+      /** Demo Mode */
+      demo_mode: boolean;
     };
     /** InitialInferenceSchema */
     InitialInferenceSchema: {

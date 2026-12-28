@@ -41,6 +41,7 @@ class BackendSettings:
     database_url: str = f"sqlite:///{DEFAULT_DB_PATH}"
     cors_origins: Tuple[str, ...] = DEFAULT_CORS_ORIGINS
     allow_test_eval: bool = False
+    demo_mode: bool = False
     default_model_key: str = "direct_nine_scenario"
 
     @classmethod
@@ -53,6 +54,7 @@ class BackendSettings:
             database_url=db_url,
             cors_origins=_parse_origins(os.getenv("CORS_ORIGINS")),
             allow_test_eval=_parse_bool(os.getenv("ALLOW_TEST_EVAL"), default=False),
+            demo_mode=_parse_bool(os.getenv("DEMO_MODE"), default=False),
             default_model_key=os.getenv("DEFAULT_MODEL_KEY", "direct_nine_scenario"),
         )
 

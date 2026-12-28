@@ -1,0 +1,20 @@
+# 배포에 필요한 것만 올린다. data/generated/v2는 Git에는 없지만 서버에 필요하다.
+/*
+!/vercel.json
+!/requirements.txt
+!/.python-version
+!/backend
+!/scripts
+!/frontend
+!/data
+/data/*
+!/data/generated
+/data/generated/*
+!/data/generated/v2
+/data/generated/v2/point_truth.csv
+/frontend/dist
+/frontend/tests
+/frontend/.local
+.env*
+node_modules
+__pycache__

@@ -229,6 +229,13 @@ button:disabled {
   background: #fff0f0;
   color: #b73737;
 }
+.demo-note {
+  padding: 10px 14px;
+  margin: 0 0 14px;
+  border-radius: 10px;
+  background: #f2f0ff;
+  color: #5143ce;
+}
 .HOLD {
   background: #fff4df;
   color: #955200;

@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Routes,
   Route,
@@ -31,17 +31,38 @@ const links = [
   ["/performance", ChartNoAxesCombined, "Performance"],
   ["/settings", Settings2, "Settings"],
 ] as const;
+function Waiting() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status">
+      {slow
+        ? "서버를 시작하는 중입니다. 잠시만 기다려 주세요."
+        : "서버에 연결하는 중…"}
+    </p>
+  );
+}
 export default function Workspace() {
+  const cache = useQueryClient();
   const h = useQuery({
     queryKey: ["health"],
     queryFn: api.health,
     refetchInterval: 30000,
+    // A deployed server may be asleep, so the first connection waits for it.
+    retry: (failures) =>
+      failures <
+      (import.meta.env.PROD && !cache.getQueryData(["health"]) ? 20 : 1),
+    retryDelay: 3000,
   });
   const loc = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [loc.pathname, loc.search]);
-  const page = links.find(([path]) => path === loc.pathname) ?? links[0];
+  const known = links.find(([path]) => path === loc.pathname);
+  const page = known ?? links[0];
   return (
     <>
       <aside>
@@ -67,7 +88,7 @@ export default function Workspace() {
         <div className="body">
           <div className="title">
             <h1>{page[2]}</h1>
-            <Guide />
+            {h.data && <Guide />}
             <span
               className={"badge " + (h.isError ? "FAIL" : h.data ? "PASS" : "")}
             >
@@ -79,14 +100,36 @@ export default function Workspace() {
                   : "연결 중"}
             </span>
           </div>
-          <Routes>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/wafers" element={<Wafers />} />
-            <Route path="/sessions" element={<Sessions />} />
-            <Route path="/performance" element={<Performance />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          {h.data?.demo_mode && (
+            <p className="demo-note">
+              공개 데모입니다. 합성 데이터를 사용하며, 점검 이력은 서버가 아닌
+              이 브라우저에만 저장됩니다.
+            </p>
+          )}
+          {known && !h.data ? (
+            h.isError ? (
+              <div role="alert" className="alert">
+                서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.
+                <button type="button" onClick={() => h.refetch()}>
+                  다시 시도
+                </button>
+              </div>
+            ) : (
+              <Waiting />
+            )
+          ) : (
+            <Routes>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/wafers" element={<Wafers />} />
+              <Route path="/sessions" element={<Sessions />} />
+              <Route path="/performance" element={<Performance />} />
+              <Route
+                path="/settings"
+                element={<Settings readOnly={h.data?.demo_mode} />}
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          )}
         </div>
       </main>
     </>

@@ -18,6 +18,7 @@ from backend.schemas import (
     RecommendationItemSchema,
     SessionCostSummarySchema,
     SessionListItemSchema,
+    SessionReplay,
     SessionResponse,
     SessionStepRecordSchema,
     TestCatalogItemSchema,
@@ -164,7 +165,18 @@ class SessionService:
             updated_at=rec["updated_at"],
         )
 
-    def create_session(self, payload: CreateSessionRequest) -> SessionResponse:
+    def replay(self, saved: SessionReplay) -> None:
+        """브라우저가 보관한 입력 기록을 처음부터 다시 계산해 세션을 복원한다."""
+        self.create_session(saved.request, session_id=saved.session_id, at=saved.created_at)
+        for step in saved.steps:
+            self.apply_step(saved.session_id, step.test_id, step.outcome, at=step.at)
+
+    def create_session(
+        self,
+        payload: CreateSessionRequest,
+        session_id: Optional[str] = None,
+        at: Optional[str] = None,
+    ) -> SessionResponse:
         if not self.store.has_case(payload.case_id):
             raise FabCheckAPIError(
                 status_code=404,
@@ -235,8 +247,8 @@ class SessionService:
                 status = "IN_PROGRESS"
                 stop_reason = None
 
-        now = utc_now_iso()
-        session_id = _new_session_id()
+        now = at or utc_now_iso()
+        session_id = session_id or _new_session_id()
         record = {
             "session_id": session_id,
             "case_id": payload.case_id,
@@ -277,7 +289,9 @@ class SessionService:
         rows = self.db.list_sessions(limit=limit)
         return [SessionListItemSchema(**r) for r in rows]
 
-    def apply_step(self, session_id: str, test_id: str, outcome: str) -> SessionResponse:
+    def apply_step(
+        self, session_id: str, test_id: str, outcome: str, at: Optional[str] = None
+    ) -> SessionResponse:
         rec = self.db.get_session(session_id)
         if rec is None:
             raise FabCheckAPIError(
@@ -364,7 +378,7 @@ class SessionService:
                 new_status = "IN_PROGRESS"
                 new_stop = None
 
-        now = utc_now_iso()
+        now = at or utc_now_iso()
         step_rec = {
             "session_id": session_id,
             "step_no": new_n_tests,
