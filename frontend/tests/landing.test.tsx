@@ -26,6 +26,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 async function open(reduce: boolean) {
   reduced = reduce;
@@ -99,4 +100,14 @@ it("shows finished content at once with reduced motion", async () => {
   ).toEqual(["214만 원", "234만 원", "263만 원", "350만 원"]);
   fireEvent.click(view.getByRole("button", { name: "추가 검사로 원인 확인" }));
   view.getByRole("button", { name: "다시 보기" });
+});
+it("wakes the server only in a deployed build", async () => {
+  const mock = vi.fn(async (_url: string) => new Response("{}"));
+  vi.stubGlobal("fetch", mock);
+  (await open(false)).unmount();
+  expect(mock).not.toHaveBeenCalled();
+  vi.stubEnv("PROD", true);
+  await open(false);
+  expect(mock).toHaveBeenCalledTimes(1);
+  expect(mock.mock.calls[0][0]).toMatch(/\/api\/health$/);
 });

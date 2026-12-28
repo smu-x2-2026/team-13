@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -39,6 +41,7 @@ class TestFabCheckBackendAPI(unittest.TestCase):
         self.assertEqual(body["n_cases_loaded"], 1800)
         self.assertEqual(body["db_backend"], "sqlite")
         self.assertFalse(body["allow_test_eval"])
+        self.assertFalse(body["demo_mode"])
         self.assertIn("X-Process-Time-Ms", r.headers)
         self.assertIn("X-Request-ID", r.headers)
 
@@ -264,6 +267,74 @@ class TestFabCheckBackendAPI(unittest.TestCase):
         r_reset = self.client.post("/api/settings/reset")
         self.assertEqual(r_reset.status_code, 200)
         self.assertEqual(r_reset.json()["downtime_rate_krw10k_per_min"], 1.0)
+
+    def test_demo_mode_blocks_settings_changes_only(self) -> None:
+        with patch.dict(os.environ, {"DEMO_MODE": "true"}):
+            self.assertTrue(BackendSettings.from_env().demo_mode)
+        cfg = BackendSettings(database_url="sqlite:///:memory:", demo_mode=True)
+        with TestClient(create_app(settings=cfg)) as client:
+            self.assertTrue(client.get("/api/health").json()["demo_mode"])
+            before = client.get("/api/settings").json()
+            changed = {**before, "downtime_rate_krw10k_per_min": 3.0}
+            for r in (
+                client.put("/api/settings", json=changed),
+                client.post("/api/settings/reset"),
+            ):
+                self.assertEqual(r.status_code, 403)
+                self.assertEqual(r.json()["error_code"], "DEMO_READ_ONLY")
+            self.assertEqual(client.get("/api/settings").json(), before)
+            started = client.post("/api/sessions", json={"case_id": "V2CASE00223"})
+            self.assertEqual(started.status_code, 200)
+
+    def test_demo_mode_replays_session_without_storing_it(self) -> None:
+        def replay_of(session: dict) -> dict:
+            steps = [
+                {"test_id": h["test_id"], "outcome": h["outcome"], "at": h["created_at"]}
+                for h in session["history"]
+            ]
+            saved = {
+                "session_id": session["session_id"],
+                "created_at": session["created_at"],
+                "request": body,
+                "steps": steps,
+            }
+            return {"headers": {"X-Session-Replay": json.dumps(saved)}}
+
+        body = {"case_id": "V2CASE00223", "confidence_threshold": 0.95}
+        cfg = BackendSettings(database_url="sqlite:///:memory:", demo_mode=True)
+        # 서버 인스턴스가 바뀌는 상황: 만든 서버와 이어 가는 서버가 다르다.
+        with TestClient(create_app(settings=cfg)) as first:
+            started = first.post("/api/sessions", json=body).json()
+            url = f"/api/sessions/{started['session_id']}"
+            self.assertEqual(first.get("/api/sessions").json(), [])
+            self.assertEqual(first.get(url).json()["error_code"], "SESSION_NOT_FOUND")
+        with TestClient(create_app(settings=cfg)) as client:
+            self.assertEqual(client.get(url, **replay_of(started)).json(), started)
+            session = started
+            for test_id, outcome in (("T02", "HOLD"), ("T01", "ABNORMAL")):
+                step = {"test_id": test_id, "outcome": outcome}
+                session = client.post(f"{url}/step", json=step, **replay_of(session)).json()
+            self.assertEqual(client.get(url, **replay_of(session)).json(), session)
+            again = client.post(f"{url}/step", json=step, **replay_of(session))
+            self.assertEqual(again.status_code, 400)
+            report = client.get(f"{url}/export", **replay_of(session))
+            self.assertIn("ABNORMAL", report.text)
+
+            broken = replay_of(session)
+            broken["headers"]["X-Session-Replay"] = "{}"
+            self.assertEqual(client.get(url, **broken).status_code, 422)
+            client.post("/api/simulate", json={"split": "val", "repeat_ids": [1]})
+            conn = client.app.state.db._connect()
+            for table in ("troubleshooting_sessions", "session_steps", "simulation_runs"):
+                self.assertEqual(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
+
+        # 저장되는 일반 모드의 계산 결과와 같다.
+        sid = self.client.post("/api/sessions", json=body).json()["session_id"]
+        for test_id, outcome in (("T02", "HOLD"), ("T01", "ABNORMAL")):
+            step = {"test_id": test_id, "outcome": outcome}
+            stored = self.client.post(f"/api/sessions/{sid}/step", json=step).json()
+        for key in ("status", "current_probs", "costs", "recommendations"):
+            self.assertEqual(session[key], stored[key])
 
     def test_simulation_val_sensitivity_and_test_split_lock(self) -> None:
         # val 시뮬레이션 정상 동작

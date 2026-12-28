@@ -30,4 +30,5 @@ def get_health(request: Request) -> HealthResponse:
         n_cases_loaded=store.n_cases,
         db_backend=settings.db_backend,
         allow_test_eval=settings.allow_test_eval,
+        demo_mode=settings.demo_mode,
     )

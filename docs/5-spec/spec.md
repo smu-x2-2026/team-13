@@ -23,6 +23,7 @@ flowchart LR
 ```text
 backend/
 ├── main.py                     # FastAPI 앱, lifespan 캐싱, CORS, 전역 에러 핸들러
+├── demo.py                     # 공개 데모(Vercel) 진입점
 ├── config.py                   # 환경변수 설정 (DATA_DIR, DATABASE_URL, CORS_ORIGINS 등)
 ├── errors.py                   # 도메인 예외 및 표준 에러 응답 변환
 ├── schemas.py                  # Pydantic v2 요청·응답 스키마
@@ -47,6 +48,7 @@ backend/
 3. **진단 중 정답 누수 원천 차단**: `GET /api/cases*`, `POST /api/sessions*`, `POST /api/predict` 응답에는 **`truth.csv`의 실제 원인(`scenario_id`, `is_C01`~`is_C05`)과 미실시 잠재 검사 결과를 절대 포함하지 않습니다.**
 4. **`test` 분할(360건) 보호 가드**: `POST /api/simulate` 및 `POST /api/simulate/sensitivity`의 기본 분할은 `split = "val"`이며, 6단계 최종 평가 전 실수 호출을 막기 위해 `split = "test"` 요청은 서버 설정 `ALLOW_TEST_EVAL=true`일 때만 허용합니다(미허용 시 `403 TEST_SPLIT_LOCKED`).
 5. **확률·비용 공리**: 모든 9-시나리오 확률 응답은 각 원소 `[0, 1]`, 합 `1.0 ± 1e-5`를 보장하며, 직접비(`direct_fee_krw10k`)와 정지 손실(`downtime_loss_krw10k`), 총 소요 시간(`duration_min`)과 실제 장비 정지 시간(`downtime_min`)을 항상 분리 표기합니다.
+6. **공개 데모의 세션**: `DEMO_MODE=true`에서는 서버가 세션을 저장하지 않습니다. 브라우저가 입력 기록을 `X-Session-Replay` 헤더(JSON)로 보내면 서버가 처음부터 다시 계산해 응답합니다. 헤더에는 `session_id`, `created_at`, `request`(`POST /api/sessions` 요청 본문), `steps`(`test_id`, `outcome`, `at` 목록, 최대 5개)만 담고 확률과 비용은 받지 않습니다. 시뮬레이션 실행 기록도 저장하지 않습니다.
 
 ---
 
@@ -71,8 +73,9 @@ backend/
 | `400` | `SESSION_ALREADY_CLOSED` | 이미 종료(`RESOLVED`/`UNRESOLVED`/`ERROR`)된 세션에 검사 결과 입력 시도 |
 | `400` | `TEST_ALREADY_USED` | 해당 세션에서 이미 수행한 검사(`T01`~`T05`)를 중복 입력 시도 |
 | `403` | `TEST_SPLIT_LOCKED` | `ALLOW_TEST_EVAL=false` 상태에서 `split="test"` 시뮬레이션 요청 |
+| `403` | `DEMO_READ_ONLY` | `DEMO_MODE=true` 상태에서 설정 저장 또는 초기화 요청 |
 | `404` | `CASE_NOT_FOUND` | 존재하지 않는 `case_id` 조회 또는 세션 생성 |
-| `404` | `SESSION_NOT_FOUND` | 존재하지 않는 `session_id` 조회·진행·내보내기 |
+| `404` | `SESSION_NOT_FOUND` | 존재하지 않는 `session_id` 조회·진행·내보내기. `DEMO_MODE=true`에서는 `X-Session-Replay` 헤더가 없는 요청도 포함 |
 | `422` | `VALIDATION_ERROR` | 음수 비용, `downtime_min > duration_min`, 잘못된 `outcome` 등 입력 검증 실패 |
 | `500` | `INTERNAL_SERVER_ERROR` | 예기치 못한 서버 내부 오류 (내부 스택트레이스 비노출) |
 
@@ -113,7 +116,8 @@ backend/
   "default_model": "direct_nine_scenario",
   "n_cases_loaded": 1800,
   "db_backend": "sqlite",
-  "allow_test_eval": false
+  "allow_test_eval": false,
+  "demo_mode": false
 }
 ```
 

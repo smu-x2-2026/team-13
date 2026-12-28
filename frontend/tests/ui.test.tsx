@@ -57,6 +57,53 @@ it("forces validation split in both simulation calls", async () => {
   for (const [, options] of mock.mock.calls)
     expect(JSON.parse(String(options.body)).split).toBe("val");
 });
+it("keeps demo sessions in the browser and replays them to the server", async () => {
+  const body = { case_id: "V2CASE00223" };
+  const base = {
+    session_id: "SES-20260101-000000-ABCDEF",
+    case_id: body.case_id,
+    status: "IN_PROGRESS",
+    costs: { total_cost_krw10k: 0 },
+    created_at: "2026-01-01T00:00:00Z",
+    history: [] as object[],
+  };
+  const done = { test_id: "T02", outcome: "HOLD" } as const;
+  const at = "2026-01-01T00:01:00Z";
+  let demo_mode = true;
+  const mock = vi.fn(async (url: string, _options: RequestInit) => {
+    if (url.endsWith("/health"))
+      return new Response(JSON.stringify({ demo_mode }));
+    const history = url.endsWith("/step") ? [{ ...done, created_at: at }] : [];
+    return new Response(JSON.stringify({ ...base, history }));
+  });
+  vi.stubGlobal("fetch", mock);
+  const sent = () => {
+    const headers = mock.mock.lastCall![1].headers as Record<string, string>;
+    return headers["X-Session-Replay"];
+  };
+  await api.health();
+  await api.start(body);
+  await api.step(base.session_id, done);
+  expect(JSON.parse(sent()).steps).toEqual([]);
+  await api.session(base.session_id);
+  expect(JSON.parse(sent())).toEqual({
+    session_id: base.session_id,
+    created_at: base.created_at,
+    request: body,
+    steps: [{ ...done, at }],
+  });
+  const calls = mock.mock.calls.length;
+  expect(await api.sessions()).toMatchObject([
+    { session_id: base.session_id, n_tests: 1 },
+  ]);
+  await expect(api.session("SES-OTHER")).rejects.toMatchObject({ status: 404 });
+  expect(mock.mock.calls).toHaveLength(calls);
+
+  demo_mode = false;
+  await api.health();
+  await api.session(base.session_id);
+  expect(sent()).toBeUndefined();
+});
 it("converts common server error", async () => {
   vi.stubGlobal(
     "fetch",

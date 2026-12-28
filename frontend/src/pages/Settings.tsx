@@ -13,7 +13,7 @@ export function validate(c: Config) {
   }
   return "";
 }
-export default function Settings() {
+export default function Settings({ readOnly = false }: { readOnly?: boolean }) {
   const cache = useQueryClient();
   const q = useQuery({
     queryKey: ["settings"],
@@ -65,7 +65,7 @@ export default function Settings() {
         m.mutate(v);
       }}
     >
-      <fieldset disabled={m.isPending}>
+      <fieldset disabled={readOnly || m.isPending}>
         <article>
           <h2>검사 비용 및 시간</h2>
           <p>
@@ -184,18 +184,22 @@ export default function Settings() {
             {message}
           </p>
         )}
-        <div className="actions">
-          <button className="primary">설정 저장</button>
-          <button
-            type="button"
-            onClick={() => {
-              if (confirm("저장된 전체 검사 설정을 기본값으로 초기화할까요?"))
-                m.mutate(null);
-            }}
-          >
-            기본값 초기화
-          </button>
-        </div>
+        {readOnly ? (
+          <p>공개 데모에서는 설정을 바꿀 수 없습니다.</p>
+        ) : (
+          <div className="actions">
+            <button className="primary">설정 저장</button>
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm("저장된 전체 검사 설정을 기본값으로 초기화할까요?"))
+                  m.mutate(null);
+              }}
+            >
+              기본값 초기화
+            </button>
+          </div>
+        )}
       </fieldset>
     </form>
   );

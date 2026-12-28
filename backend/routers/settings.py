@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 
 from backend.errors import FabCheckAPIError
 from backend.schemas import AppSettingsSchema
@@ -15,6 +15,16 @@ from backend.services.settings_service import (
 router = APIRouter(prefix="/api/settings", tags=["Settings"])
 
 
+def require_writable_settings(request: Request) -> None:
+    """공개 데모에서는 한 방문자의 설정이 모두에게 적용되지 않도록 변경을 막는다."""
+    if request.app.state.settings.demo_mode:
+        raise FabCheckAPIError(
+            status_code=403,
+            error_code="DEMO_READ_ONLY",
+            message="공개 데모에서는 설정을 바꿀 수 없습니다.",
+        )
+
+
 @router.get("", response_model=AppSettingsSchema, summary="현재 검사 단가·정지 손실·종료 기준 조회")
 def get_settings(request: Request) -> AppSettingsSchema:
     return get_effective_settings(
@@ -24,7 +34,12 @@ def get_settings(request: Request) -> AppSettingsSchema:
     )
 
 
-@router.put("", response_model=AppSettingsSchema, summary="검사 단가·정지 손실·종료 기준 영구 저장")
+@router.put(
+    "",
+    response_model=AppSettingsSchema,
+    summary="검사 단가·정지 손실·종료 기준 영구 저장",
+    dependencies=[Depends(require_writable_settings)],
+)
 def update_settings(payload: AppSettingsSchema, request: Request) -> AppSettingsSchema:
     expected_ids = {"T01", "T02", "T03", "T04", "T05"}
     given_ids = [item.test_id for item in payload.test_catalog]
@@ -40,7 +55,12 @@ def update_settings(payload: AppSettingsSchema, request: Request) -> AppSettings
     return payload
 
 
-@router.post("/reset", response_model=AppSettingsSchema, summary="명세서 확정 기본 설정으로 초기화")
+@router.post(
+    "/reset",
+    response_model=AppSettingsSchema,
+    summary="명세서 확정 기본 설정으로 초기화",
+    dependencies=[Depends(require_writable_settings)],
+)
 def reset_settings(request: Request) -> AppSettingsSchema:
     request.app.state.db.delete_setting(SETTINGS_DB_KEY)
     return build_default_settings(

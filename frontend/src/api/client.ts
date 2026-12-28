@@ -23,16 +23,95 @@ export class ApiError extends Error {
 const base = (
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
+// The public demo server keeps no sessions. This browser stores what was entered
+// and sends it with each request, and the server calculates the session again.
+interface SavedSession {
+  replay: {
+    session_id: string;
+    created_at: string;
+    request: S["CreateSessionRequest"];
+    steps: { test_id: string; outcome: string; at: string }[];
+  };
+  item: S["SessionListItemSchema"];
+}
+const storageKey = "fabcheck-sessions";
+let demo = false;
+let unsaved: SavedSession[] = [];
+function savedSessions(): SavedSession[] {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey) ?? "null") ?? unsaved;
+  } catch {
+    // Storage may be blocked; sessions then last until the page reloads.
+    return unsaved;
+  }
+}
+function save(s: Session, request?: S["CreateSessionRequest"]) {
+  if (!demo) return s;
+  const all = savedSessions();
+  const known = all.find((v) => v.replay.session_id === s.session_id);
+  const start = request ?? known?.replay.request;
+  if (!start) return s;
+  const { session_id, created_at } = s;
+  unsaved = [
+    {
+      replay: {
+        session_id,
+        created_at,
+        request: start,
+        steps: s.history.map((h) => ({
+          test_id: h.test_id,
+          outcome: h.outcome,
+          at: h.created_at,
+        })),
+      },
+      item: {
+        session_id,
+        created_at,
+        case_id: s.case_id,
+        model_key: s.model_key,
+        status: s.status,
+        stop_reason: s.stop_reason,
+        predicted_scenario: s.predicted_scenario,
+        top_probability: s.top_probability,
+        total_cost_krw10k: s.costs.total_cost_krw10k,
+        n_tests: s.history.length,
+        updated_at: s.updated_at,
+      },
+    },
+    ...all.filter((v) => v !== known),
+  ].slice(0, 50);
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(unsaved));
+  } catch {
+    // See above.
+  }
+  return s;
+}
+function replayHeader(id: string): Record<string, string> {
+  if (!demo) return {};
+  const saved = savedSessions().find((v) => v.replay.session_id === id);
+  if (!saved)
+    throw new ApiError(404, {
+      error_code: "SESSION_NOT_FOUND",
+      message: "이 브라우저에 저장된 점검 이력이 없습니다.",
+      detail: { session_id: id },
+    });
+  return { "X-Session-Replay": JSON.stringify(saved.replay) };
+}
 async function response(
   path: string,
   body?: unknown,
   method = body === undefined ? "GET" : "POST",
+  headers: Record<string, string> = {},
 ) {
   let res: Response;
   try {
     res = await fetch(base + "/api" + path, {
       method,
-      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      headers: {
+        ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...headers,
+      },
       body: JSON.stringify(body),
     });
   } catch {
@@ -60,9 +139,22 @@ async function request<T>(
   return (await response(path, body, method)).json();
 }
 export const direct: Model = "direct_nine_scenario";
-const session = (id: string) => "/sessions/" + encodeURIComponent(id);
+async function session<T>(id: string, path = "", body?: unknown): Promise<T> {
+  return (await sessionResponse(id, path, body)).json();
+}
+const sessionResponse = async (id: string, path: string, body?: unknown) =>
+  response(
+    "/sessions/" + encodeURIComponent(id) + path,
+    body,
+    undefined,
+    replayHeader(id),
+  );
 export const api = {
-  health: () => request<S["HealthResponse"]>("/health"),
+  async health() {
+    const health = await request<S["HealthResponse"]>("/health");
+    demo = health.demo_mode;
+    return health;
+  },
   dashboard: (split: S["DashboardResponse"]["split"]) =>
     request<S["DashboardResponse"]>(
       "/dashboard?split=" + split + "&model_key=" + direct,
@@ -82,17 +174,20 @@ export const api = {
     ),
   predict: (body: S["PredictRequest"]) =>
     request<S["PredictResponse"]>("/predict", body),
-  sessions: () => request<S["SessionListItemSchema"][]>("/sessions?limit=200"),
-  session: (id: string) => request<Session>(session(id)),
-  start: (body: S["CreateSessionRequest"]) =>
-    request<Session>("/sessions", body),
-  step: (id: string, body: S["SessionStepRequest"]) =>
-    request<Session>(session(id) + "/step", body),
+  sessions: async () =>
+    demo
+      ? savedSessions().map((v) => v.item)
+      : request<S["SessionListItemSchema"][]>("/sessions?limit=200"),
+  session: (id: string) => session<Session>(id),
+  start: async (body: S["CreateSessionRequest"]) =>
+    save(await request<Session>("/sessions", body), body),
+  step: async (id: string, body: S["SessionStepRequest"]) =>
+    save(await session<Session>(id, "/step", body)),
   preview: (id: string, body: S["SimulateStepRequest"]) =>
-    request<S["SessionStepRequest"]["outcome"]>(session(id) + "/preview-step", body),
+    session<S["SessionStepRequest"]["outcome"]>(id, "/preview-step", body),
   async export(id: string, format: "markdown" | "csv") {
     const file = await (
-      await response(session(id) + "/export?format=" + format)
+      await sessionResponse(id, "/export?format=" + format)
     ).blob();
     const link = document.createElement("a");
     link.href = URL.createObjectURL(file);

@@ -120,6 +120,7 @@ export async function runSimulation(downtimeRate = 1.0, threshold = 0.9) {
 | `DATABASE_URL` | `sqlite:///data/fabcheck_backend.db` | 영속 DB 주소 (배포 시 PostgreSQL 확장 가능) |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | React 프론트엔드 허용 Origin (쉼표 구분) |
 | `ALLOW_TEST_EVAL` | `false` | `test`(360건) 시뮬레이션 허용 여부 (6단계 최종 평가 시에만 `true`) |
+| `DEMO_MODE` | `false` | 공개 데모 여부. `true`면 설정 저장·초기화를 막고 화면에 데모 안내를 표시하며, 점검 세션과 시뮬레이션 기록을 서버에 저장하지 않음 |
 | `DEFAULT_MODEL_KEY` | `direct_nine_scenario` | 기본 9-시나리오 모델 (`direct_nine_scenario` / `multilabel_converted9`) |
 
 ---

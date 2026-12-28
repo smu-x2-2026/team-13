@@ -26,6 +26,7 @@ class HealthResponse(BaseModel):
     n_cases_loaded: int
     db_backend: str
     allow_test_eval: bool
+    demo_mode: bool
 
 
 # --- Settings ---
@@ -193,6 +194,22 @@ class SessionStepRequest(BaseModel):
 
     test_id: Literal["T01", "T02", "T03", "T04", "T05"]
     outcome: OutcomeType
+
+
+UTC_TIME_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"
+
+
+class SessionReplayStep(SessionStepRequest):
+    at: str = Field(..., pattern=UTC_TIME_PATTERN)
+
+
+class SessionReplay(BaseModel):
+    """공개 데모의 `X-Session-Replay` 헤더. 확률과 비용은 받지 않고 서버가 다시 계산한다."""
+
+    session_id: str = Field(..., pattern=r"^SES-\d{8}-\d{6}-[0-9A-F]{6}$")
+    created_at: str = Field(..., pattern=UTC_TIME_PATTERN)
+    request: CreateSessionRequest
+    steps: List[SessionReplayStep] = Field(default_factory=list, max_length=5)
 
 
 class SimulateStepRequest(BaseModel):
