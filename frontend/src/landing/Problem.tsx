@@ -101,7 +101,7 @@ export function Problem({ reduce }: { reduce: boolean }) {
     >
       <div className="wrap">
         <h2>
-          두께 분포는 같아 보여도,
+          두께 분포는 같아 보여도
           <br className="m" /> 원인은 다릅니다
         </h2>
         <div className="pair">

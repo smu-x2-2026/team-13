@@ -1,6 +1,6 @@
 # FabCheck React
 
-첫 화면(`/`)은 랜딩페이지이고, "분석 시작하기"를 누르면 Dashboard(`/dashboard`)로 이동합니다. 랜딩페이지의 구성과 수치 출처는 [랜딩페이지 시안](../docs/4-ui/mockups/landing/README.md)에 있습니다. 합성 PECVD 웨이퍼의 규격 판정과 모델 예측을 구분해 표시합니다. 진단, 비용 계산, 추천 순위, 종료 여부는 FastAPI 응답을 사용합니다.
+첫 화면(`/`)은 랜딩페이지이고, "웨이퍼 진단 시작하기"를 누르면 Dashboard(`/dashboard`)로 이동합니다. 랜딩페이지의 구성과 수치 출처는 [랜딩페이지 시안](../docs/4-ui/mockups/landing/README.md)에 있습니다. 합성 PECVD 웨이퍼의 규격 판정과 모델 예측을 구분해 표시합니다. 진단, 비용 계산, 추천 순위, 종료 여부는 FastAPI 응답을 사용합니다.
 
 ## 실행
 
