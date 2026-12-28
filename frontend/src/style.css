@@ -628,3 +628,99 @@ fieldset {
     padding-bottom: 26px;
   }
 }
+
+.wafer-controls {
+  margin-top: 12px;
+}
+.wafer-controls [aria-pressed="true"] {
+  background: #f0edff;
+  color: var(--purple);
+  border-color: #b7affc;
+}
+.wafer-points-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+.wafer-points-toggle input {
+  min-height: auto;
+  accent-color: var(--purple);
+}
+.wafer-map {
+  position: relative;
+  background: radial-gradient(circle, white 67.99%, transparent 68%);
+}
+.wafer-contours {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.wafer-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wafer-overlay g {
+  pointer-events: auto;
+}
+.wafer-distribution {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 20px);
+}
+.wafer-distribution .wafer-map {
+  width: min(100%, 370px);
+}
+.wafer-band-legend {
+  min-width: 88px;
+  font-size: 12px;
+  color: #33435d;
+}
+.wafer-band-legend ul {
+  list-style: none;
+  padding: 0;
+  margin: 7px 0 0;
+}
+.wafer-band-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  line-height: 1.65;
+}
+.wafer-band-legend li span {
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+}
+.wafer-edge-key {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.wafer-edge-key span {
+  width: 13px;
+  height: 13px;
+  border: 1px solid #a0aabd;
+  border-radius: 2px;
+  background: repeating-linear-gradient(135deg, #fff 0 2px, #79859a 2px 3px, #e4eaf4 3px 5px);
+}
+.wafer-map-note {
+  margin: 8px 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.wafer-map-error {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 0;
+  text-align: center;
+}
