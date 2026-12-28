@@ -1,0 +1,318 @@
+{
+  "wafer_id": "V2W00725",
+  "case_id": "V2CASE00725",
+  "synthetic": true,
+  "note": "합성 데이터 예시. 실제 장비 측정값이 아님.",
+  "true_cause_id": "C01",
+  "source": [
+    "data/generated/v2/wafers.csv",
+    "data/generated/v2/points.csv",
+    "data/generated/v2/truth.csv"
+  ],
+  "summary": {
+    "mean_nm": 98.276755,
+    "center_nm": 103.339,
+    "edge_mean_nm": 94.5445,
+    "gap_nm": 8.7945,
+    "NU_pct": 4.835324,
+    "min_nm": 93.835,
+    "max_nm": 103.339,
+    "result": "FAIL"
+  },
+  "points": [
+    {
+      "point_id": 1,
+      "x_mm": 0.0,
+      "y_mm": 0.0,
+      "thickness_nm": 103.339
+    },
+    {
+      "point_id": 2,
+      "x_mm": 35.0,
+      "y_mm": 0.0,
+      "thickness_nm": 102.283
+    },
+    {
+      "point_id": 3,
+      "x_mm": 24.749,
+      "y_mm": 24.749,
+      "thickness_nm": 102.786
+    },
+    {
+      "point_id": 4,
+      "x_mm": 0.0,
+      "y_mm": 35.0,
+      "thickness_nm": 101.886
+    },
+    {
+      "point_id": 5,
+      "x_mm": -24.749,
+      "y_mm": 24.749,
+      "thickness_nm": 102.328
+    },
+    {
+      "point_id": 6,
+      "x_mm": -35.0,
+      "y_mm": 0.0,
+      "thickness_nm": 102.325
+    },
+    {
+      "point_id": 7,
+      "x_mm": -24.749,
+      "y_mm": -24.749,
+      "thickness_nm": 102.314
+    },
+    {
+      "point_id": 8,
+      "x_mm": 0.0,
+      "y_mm": -35.0,
+      "thickness_nm": 102.482
+    },
+    {
+      "point_id": 9,
+      "x_mm": 24.749,
+      "y_mm": -24.749,
+      "thickness_nm": 102.8
+    },
+    {
+      "point_id": 10,
+      "x_mm": 70.0,
+      "y_mm": 0.0,
+      "thickness_nm": 100.8
+    },
+    {
+      "point_id": 11,
+      "x_mm": 49.497,
+      "y_mm": 49.497,
+      "thickness_nm": 101.43
+    },
+    {
+      "point_id": 12,
+      "x_mm": 0.0,
+      "y_mm": 70.0,
+      "thickness_nm": 101.054
+    },
+    {
+      "point_id": 13,
+      "x_mm": -49.497,
+      "y_mm": 49.497,
+      "thickness_nm": 101.115
+    },
+    {
+      "point_id": 14,
+      "x_mm": -70.0,
+      "y_mm": 0.0,
+      "thickness_nm": 100.807
+    },
+    {
+      "point_id": 15,
+      "x_mm": -49.497,
+      "y_mm": -49.497,
+      "thickness_nm": 101.057
+    },
+    {
+      "point_id": 16,
+      "x_mm": 0.0,
+      "y_mm": -70.0,
+      "thickness_nm": 101.122
+    },
+    {
+      "point_id": 17,
+      "x_mm": 49.497,
+      "y_mm": -49.497,
+      "thickness_nm": 100.686
+    },
+    {
+      "point_id": 18,
+      "x_mm": 105.0,
+      "y_mm": 0.0,
+      "thickness_nm": 98.571
+    },
+    {
+      "point_id": 19,
+      "x_mm": 97.007,
+      "y_mm": 40.182,
+      "thickness_nm": 98.331
+    },
+    {
+      "point_id": 20,
+      "x_mm": 74.246,
+      "y_mm": 74.246,
+      "thickness_nm": 98.57
+    },
+    {
+      "point_id": 21,
+      "x_mm": 40.182,
+      "y_mm": 97.007,
+      "thickness_nm": 98.713
+    },
+    {
+      "point_id": 22,
+      "x_mm": 0.0,
+      "y_mm": 105.0,
+      "thickness_nm": 98.158
+    },
+    {
+      "point_id": 23,
+      "x_mm": -40.182,
+      "y_mm": 97.007,
+      "thickness_nm": 98.54
+    },
+    {
+      "point_id": 24,
+      "x_mm": -74.246,
+      "y_mm": 74.246,
+      "thickness_nm": 98.196
+    },
+    {
+      "point_id": 25,
+      "x_mm": -97.007,
+      "y_mm": 40.182,
+      "thickness_nm": 97.968
+    },
+    {
+      "point_id": 26,
+      "x_mm": -105.0,
+      "y_mm": 0.0,
+      "thickness_nm": 97.994
+    },
+    {
+      "point_id": 27,
+      "x_mm": -97.007,
+      "y_mm": -40.182,
+      "thickness_nm": 98.228
+    },
+    {
+      "point_id": 28,
+      "x_mm": -74.246,
+      "y_mm": -74.246,
+      "thickness_nm": 98.05
+    },
+    {
+      "point_id": 29,
+      "x_mm": -40.182,
+      "y_mm": -97.007,
+      "thickness_nm": 97.973
+    },
+    {
+      "point_id": 30,
+      "x_mm": 0.0,
+      "y_mm": -105.0,
+      "thickness_nm": 98.002
+    },
+    {
+      "point_id": 31,
+      "x_mm": 40.182,
+      "y_mm": -97.007,
+      "thickness_nm": 98.276
+    },
+    {
+      "point_id": 32,
+      "x_mm": 74.246,
+      "y_mm": -74.246,
+      "thickness_nm": 97.926
+    },
+    {
+      "point_id": 33,
+      "x_mm": 97.007,
+      "y_mm": -40.182,
+      "thickness_nm": 98.739
+    },
+    {
+      "point_id": 34,
+      "x_mm": 140.0,
+      "y_mm": 0.0,
+      "thickness_nm": 94.822
+    },
+    {
+      "point_id": 35,
+      "x_mm": 129.343,
+      "y_mm": 53.576,
+      "thickness_nm": 94.776
+    },
+    {
+      "point_id": 36,
+      "x_mm": 98.995,
+      "y_mm": 98.995,
+      "thickness_nm": 94.856
+    },
+    {
+      "point_id": 37,
+      "x_mm": 53.576,
+      "y_mm": 129.343,
+      "thickness_nm": 94.405
+    },
+    {
+      "point_id": 38,
+      "x_mm": 0.0,
+      "y_mm": 140.0,
+      "thickness_nm": 94.746
+    },
+    {
+      "point_id": 39,
+      "x_mm": -53.576,
+      "y_mm": 129.343,
+      "thickness_nm": 95.001
+    },
+    {
+      "point_id": 40,
+      "x_mm": -98.995,
+      "y_mm": 98.995,
+      "thickness_nm": 94.966
+    },
+    {
+      "point_id": 41,
+      "x_mm": -129.343,
+      "y_mm": 53.576,
+      "thickness_nm": 94.312
+    },
+    {
+      "point_id": 42,
+      "x_mm": -140.0,
+      "y_mm": 0.0,
+      "thickness_nm": 94.563
+    },
+    {
+      "point_id": 43,
+      "x_mm": -129.343,
+      "y_mm": -53.576,
+      "thickness_nm": 93.835
+    },
+    {
+      "point_id": 44,
+      "x_mm": -98.995,
+      "y_mm": -98.995,
+      "thickness_nm": 94.339
+    },
+    {
+      "point_id": 45,
+      "x_mm": -53.576,
+      "y_mm": -129.343,
+      "thickness_nm": 94.094
+    },
+    {
+      "point_id": 46,
+      "x_mm": 0.0,
+      "y_mm": -140.0,
+      "thickness_nm": 94.34
+    },
+    {
+      "point_id": 47,
+      "x_mm": 53.576,
+      "y_mm": -129.343,
+      "thickness_nm": 94.478
+    },
+    {
+      "point_id": 48,
+      "x_mm": 98.995,
+      "y_mm": -98.995,
+      "thickness_nm": 94.321
+    },
+    {
+      "point_id": 49,
+      "x_mm": 129.343,
+      "y_mm": -53.576,
+      "thickness_nm": 94.858
+    }
+  ]
+}
