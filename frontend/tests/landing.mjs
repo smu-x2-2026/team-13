@@ -79,7 +79,8 @@ async function story(p, shot) {
 // However the visitor returns to the landing page, it opens at the top.
 async function returns(p) {
   // Only navigation matters here, so the app may keep waiting for its server.
-  await p.route("**/api/**", () => {});
+  // The pattern must not match the source files in src/api.
+  await p.route(/^https?:\/\/[^/]+\/api\//, () => {});
   const top = async (step) => {
     await p.locator("canvas[data-vertices='6145']").waitFor();
     // The browser restores an old position shortly after the page appears.
@@ -106,14 +107,13 @@ async function returns(p) {
   await p.goForward();
   await top("forward");
   await p
-    .getByRole("navigation", { name: "구역 이동" })
-    .getByRole("link", { name: "전략 비교" })
-    .click();
+    .locator("#compare")
+    .evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
   await near("compare");
   await p.locator("header .btn.primary").click();
   await logo.waitFor();
   await p.goBack();
-  await top("back after using the section menu");
+  await top("back after leaving from the middle");
   await p.goto("about:blank");
   await p.goto(base + "/#how");
   await near("how");
@@ -140,7 +140,7 @@ try {
       });
       assert.deepEqual(style, {
         body: 18,
-        h1: 56,
+        h1: 52,
         magnet: 24,
         main: 0,
         wrap: 1440,

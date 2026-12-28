@@ -48,7 +48,7 @@ export default function Landing() {
   const [pastHero, setPastHero] = useState(false);
   const cta = useRef<HTMLAnchorElement>(null);
 
-  // The rem scale and smooth scrolling belong to this page only.
+  // Smooth scrolling belongs to this page only.
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.add("landing-page");
@@ -106,29 +106,18 @@ export default function Landing() {
           <a href="#hero" onClick={jump} aria-label="FabCheck 맨 위로">
             <BrandLockup size={36} variant="badge" />
           </a>
-          <nav aria-label="구역 이동">
-            <a href="#problem" onClick={jump}>
-              문제
-            </a>
-            <a href="#how" onClick={jump}>
-              작동 방식
-            </a>
-            <a href="#compare" onClick={jump}>
-              전략 비교
-            </a>
-          </nav>
           <Link
             className={"btn primary" + (pastHero ? " show" : "")}
             to={start}
           >
-            분석 시작하기
+            웨이퍼 진단 시작하기
           </Link>
         </div>
       </header>
       <main>
         <section className="hero" id="hero">
           <div className="wrap">
-            <div>
+            <div className="hero-text">
               <p className="tag">
                 AI 기반 CVD 공정 불량 원인 분석 및 트러블슈팅 비용 최적화
                 프로그램
@@ -138,16 +127,11 @@ export default function Landing() {
                 <br />
                 검사 우선순위를 추천합니다
               </h1>
-              <div className="btns">
-                <Link ref={cta} className="btn primary" to={start}>
-                  분석 시작하기
-                </Link>
-                <a className="btn" href="#how" onClick={jump}>
-                  작동 방식 보기
-                </a>
-              </div>
+              <Link ref={cta} className="btn primary" to={start}>
+                웨이퍼 진단 시작하기
+              </Link>
             </div>
-            <div>
+            <div className="hero-figure">
               <Suspense
                 fallback={
                   <div className="stage">
@@ -186,9 +170,9 @@ export default function Landing() {
         </section>
         <section className="cta">
           <div className="wrap">
-            <h2>직접 분석해 보세요</h2>
+            <h2>직접 분석해 보세요.</h2>
             <Link className="btn primary" to={start}>
-              분석 시작하기
+              웨이퍼 진단 시작하기
             </Link>
           </div>
         </section>

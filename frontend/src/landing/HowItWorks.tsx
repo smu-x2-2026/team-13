@@ -102,7 +102,7 @@ export function HowItWorks({ reduce }: { reduce: boolean }) {
   return (
     <section className="how" id="how">
       <div className="wrap">
-        <h2>검사할 때마다, 원인이 좁혀집니다</h2>
+        <h2>검사할 때마다 원인이 좁혀집니다</h2>
         <p className="note">
           합성 데이터 사례 V2W00730 · 비용은 시나리오 가정
           {reduce && " · 정상 / 이상 버튼을 눌러 보세요"}

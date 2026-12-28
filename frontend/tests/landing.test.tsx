@@ -50,9 +50,9 @@ it("keeps 49 synthetic points per wafer and valid probabilities", () => {
       expect(sum).toBeLessThanOrEqual(100.1);
     }
 });
-it("links into the app and scales rem only while it is shown", async () => {
+it("links into the app and marks the page only while it is shown", async () => {
   const view = await open(false);
-  const links = view.getAllByRole("link", { name: "분석 시작하기" });
+  const links = view.getAllByRole("link", { name: "웨이퍼 진단 시작하기" });
   expect(links.map((a) => a.getAttribute("href"))).toEqual(
     Array(3).fill("/dashboard"),
   );
