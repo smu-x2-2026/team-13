@@ -81,7 +81,7 @@ export default function Sessions() {
   });
   return (
     <>
-      <article>
+      <article data-guide="start">
         <div className="row">
           <form
             className="actions"
@@ -120,7 +120,11 @@ export default function Sessions() {
                 <option value="multilabel_converted9">멀티라벨 변환</option>
               </select>
             )}
-            <button className="primary" disabled={start.isPending}>
+            <button
+              className="primary"
+              data-guide="start-button"
+              disabled={start.isPending}
+            >
               새 세션 시작
             </button>
           </form>
@@ -280,7 +284,7 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
         </button>
       )}
       <div className="grid">
-        <article>
+        <article data-guide="probs">
           <div className="row">
             <h2>시나리오 확률</h2>
             <select
@@ -302,7 +306,7 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
           />
         </article>
         {rec && s.status === "IN_PROGRESS" ? (
-          <article className="recommend">
+          <article className="recommend" data-guide="recommend">
             <h2>추천 검사 {rec.rank}순위</h2>
             <TestName id={rec.test_id} official={rec.test_name} />
             <p>{rec.rationale}</p>
@@ -352,7 +356,11 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
                     ))}
                   </select>
                 </label>
-                <button className="example" onClick={() => preview.mutate()}>
+                <button
+                  className="example"
+                  data-guide="example"
+                  onClick={() => preview.mutate()}
+                >
                   {preview.isPending ? "조회 중…" : "예시 결과 적용"}
                 </button>
               </div>
@@ -369,6 +377,7 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
                 </span>
                 <button
                   className="primary"
+                  data-guide="apply"
                   disabled={!selected || busy}
                   onClick={() => {
                     if (!selected || lock.current || busy) return;
@@ -382,7 +391,7 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
             </fieldset>
           </article>
         ) : (
-          <article className="recommend">
+          <article className="recommend" data-guide="recommend">
             <h2>
               {status[s.status]} ·{" "}
               {reasons[s.stop_reason ?? ""] ?? s.stop_reason}
@@ -476,7 +485,7 @@ function Board({ s, sync }: { s: Session; sync: (s: Session) => void }) {
           </LineChart>
         </ResponsiveContainer>
       </article>
-      <article>
+      <article data-guide="report">
         <div className="row">
           <h2 id="report">점검 이력</h2>
           <div className="actions">

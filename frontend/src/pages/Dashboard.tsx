@@ -95,7 +95,7 @@ export default function Dashboard() {
         ))}
       </section>
       <div className="grid">
-        <article>
+        <article data-guide="chambers">
           <div className="row">
             <h2>챔버별 불량률</h2>
             <small>단위 %</small>
