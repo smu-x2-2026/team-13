@@ -213,8 +213,20 @@ def expected_information_gain(
     probs: Mapping[str, float],
     likelihood_for_test: Mapping[str, Tuple[float, float]],
     scenarios: Sequence[str] = NINE_SCENARIOS,
+    hold_rate: float = 0.0,
 ) -> Tuple[float, float, float]:
-    """특정 검사 j의 기대 정보이득 IG_j [bits]와 예측 결과 확률 (q_normal, q_abnormal)을 계산한다."""
+    """특정 검사 j의 기대 정보이득 IG_j [bits]와 판독 가능 관찰 확률 (q_normal, q_abnormal)을 계산한다.
+
+    HOLD 판정이 원인 시나리오와 독립이고 확률 hold_rate로 발생할 때,
+    HOLD 시 사후 분포는 불변(IG_HOLD = 0)이므로 실제 기대 정보이득은
+    IG_actual = (1 - hold_rate) * IG_readable 로 계산된다.
+    기본값은 기존 호환성 유지를 위해 hold_rate = 0.0이며,
+    모든 검사에 동일한 hold_rate가 적용되면 Greedy 추천 순위는 불변이다.
+    """
+    hr = float(hold_rate)
+    if not np.isfinite(hr) or not (0.0 <= hr < 1.0):
+        raise ValueError(f"hold_rate는 [0.0, 1.0) 범위의 유한 실수여야 합니다: {hold_rate}")
+
     p = validate_prob_dict(probs, scenarios=scenarios)
     h_before = shannon_entropy_bits(p)
 
@@ -232,8 +244,9 @@ def expected_information_gain(
         p_post_abn = (p * l_abn) / q_abn
         expected_h_after += q_abn * shannon_entropy_bits(p_post_abn)
 
-    ig = max(0.0, h_before - expected_h_after)
-    return ig, q_norm, q_abn
+    ig_readable = max(0.0, h_before - expected_h_after)
+    ig_actual = (1.0 - hr) * ig_readable
+    return ig_actual, q_norm, q_abn
 
 
 def bayesian_update(
@@ -296,6 +309,7 @@ def rank_candidate_tests(
     likelihood: Mapping[str, Mapping[str, Tuple[float, float]]],
     downtime_rate_krw10k_per_min: float = 1.0,
     scenarios: Sequence[str] = NINE_SCENARIOS,
+    hold_rate: float = 0.0,
 ) -> List[RecommendationItem]:
     """남은 검사 후보들에 대해 기대 정보이득과 비용 대비 점수(IG_j / C_j)를 계산하고 내림차순 정렬한다."""
     items: List[RecommendationItem] = []
@@ -306,7 +320,10 @@ def rank_candidate_tests(
         if total_cost <= 0.0:
             raise ValueError(f"검사 {tid}의 총비용은 양수여야 합니다: {total_cost}")
         ig, q_norm, q_abn = expected_information_gain(
-            probs=probs, likelihood_for_test=likelihood[tid], scenarios=scenarios
+            probs=probs,
+            likelihood_for_test=likelihood[tid],
+            scenarios=scenarios,
+            hold_rate=hold_rate,
         )
         score = ig / total_cost
         items.append(
