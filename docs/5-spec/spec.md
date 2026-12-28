@@ -78,7 +78,7 @@ backend/
 
 ---
 
-## 3. 엔드포인트 전체 목록 (16개)
+## 3. 엔드포인트 전체 목록 (17개)
 
 | 화면 / 영역 | Method | 경로 | 설명 |
 | :--- | :---: | :--- | :--- |
@@ -90,6 +90,7 @@ backend/
 | Troubleshooting | `GET` | `/api/sessions` | DB에 영구 저장된 과거 점검 세션 목록 |
 | Troubleshooting | `GET` | `/api/sessions/{session_id}` | 특정 세션 현재 상태 및 단계별 감사 로그 복원 |
 | Troubleshooting | `POST` | `/api/sessions/{session_id}/step` | 검사 결과(`NORMAL`/`ABNORMAL`/`HOLD`) 입력 및 베이즈 갱신 |
+| Troubleshooting | `POST` | `/api/sessions/{session_id}/preview-step` | 시연용: 선택한 검사와 회차의 예시 결과만 조회 (세션 상태 변경 없음) |
 | Troubleshooting | `POST` | `/api/sessions/{session_id}/simulate-step` | 시연용: 선택한 검사 1건의 잠재 결과를 꺼내어 즉시 단계 진행 |
 | Troubleshooting | `GET` | `/api/sessions/{session_id}/export` | 점검 이력 리포트 다운로드 (`?format=markdown\|csv`) |
 | Performance | `POST` | `/api/simulate` | 4대 전략(A~D) 비용·시간·정확도·절감률 비교 실행 |
