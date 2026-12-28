@@ -4,6 +4,7 @@ import { render, cleanup } from "@testing-library/react";
 import { api, ApiError, type Settings } from "../src/api/client";
 import { validate } from "../src/pages/Settings";
 import { Notice, Probs, ids } from "../src/components/UI";
+import { BrandLockup, BrandMark } from "../src/components/BrandLogo";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -68,4 +69,14 @@ it("converts common server error", async () => {
   await expect(api.detail("bad", "direct_nine_scenario")).rejects.toMatchObject(
     { status: 404, message: "없는 사례" },
   );
+});
+it("renders the FabCheck brand lockup and simplified vs full marks", () => {
+  const lockup = render(<BrandLockup />);
+  expect(lockup.getByLabelText("FabCheck").textContent).toBe("FabCheck");
+  expect(lockup.container.querySelectorAll("circle")).toHaveLength(5);
+
+  cleanup();
+  const full = render(<BrandMark variant="light" />);
+  expect(full.container.querySelectorAll("circle")).toHaveLength(9);
+  expect(full.container.querySelectorAll("path")).toHaveLength(3);
 });

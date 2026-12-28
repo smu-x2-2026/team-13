@@ -19,10 +19,10 @@ import {
   Workflow,
   ChartNoAxesCombined,
   Settings2,
-  Layers,
   Database,
 } from "lucide-react";
 import { api } from "./api/client";
+import { BrandLockup } from "./components/BrandLogo";
 import Dashboard from "./pages/Dashboard";
 import Wafers from "./pages/Wafers";
 import Sessions from "./pages/Sessions";
@@ -57,12 +57,7 @@ function App() {
   return (
     <>
       <aside>
-        <div className="brand">
-          <b>
-            <Layers size={22} />
-          </b>
-          FabCheck
-        </div>
+        <BrandLockup size={36} variant="badge" />
         <small>WORKSPACE</small>
         <nav>
           {links.map(([path, Icon, label]) => (
