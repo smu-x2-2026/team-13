@@ -7,6 +7,8 @@ const browser = await chromium.launch({
   channel: process.env.CHANNEL || "msedge",
 });
 const p = await browser.newPage({ viewport: { width: 1366, height: 940 } });
+// The first-visit guide has its own test in guide.mjs.
+await p.addInitScript(() => localStorage.setItem("fabcheck-guide-seen", "yes"));
 const errors = [];
 p.on("pageerror", (e) => errors.push(e.message));
 p.setDefaultTimeout(15000);

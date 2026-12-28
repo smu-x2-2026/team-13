@@ -1,0 +1,180 @@
+.guide-open {
+  margin-right: auto;
+}
+.guide-shield,
+.guide-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.guide-dim {
+  background: rgb(15 23 42 / 0.5);
+}
+.guide-spot,
+.guide-ring {
+  position: fixed;
+  z-index: 41;
+  pointer-events: none;
+}
+.guide-spot {
+  border-radius: 16px;
+  box-shadow: 0 0 0 200vmax rgb(15 23 42 / 0.5);
+}
+.guide-ring {
+  border: 3px solid var(--purple);
+  border-radius: 11px;
+}
+.guide-bubble {
+  position: fixed;
+  z-index: 42;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 12px 34px rgb(15 23 42 / 0.28);
+}
+.guide-narrow {
+  width: 236px;
+}
+.guide-bubble:focus {
+  outline: none;
+}
+.guide-bubble > small {
+  color: var(--purple);
+  font-weight: 700;
+}
+.guide-bubble p {
+  margin: 6px 0 14px;
+  color: #37445c;
+}
+.guide-bubble p b {
+  color: var(--purple);
+}
+.guide-bubble p small {
+  display: block;
+  margin-top: 6px;
+}
+.guide-stop {
+  margin-left: auto;
+  border-color: transparent;
+  color: var(--muted);
+}
+.guide-failed {
+  right: 24px;
+  bottom: 24px;
+}
+.guide-moving .guide-bubble {
+  opacity: 0;
+}
+[data-guide-mark] {
+  border-radius: 6px;
+  background: #f0eeff;
+  box-shadow: 0 0 0 4px #f0eeff;
+}
+.guide-modal {
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  padding: 34px 36px 36px;
+  border: none;
+  border-radius: 26px;
+  color: inherit;
+  text-align: center;
+  box-shadow: 0 24px 60px rgb(15 23 42 / 0.25);
+}
+.guide-modal::backdrop {
+  background: rgb(15 23 42 / 0.5);
+}
+.guide-modal h2 {
+  font-size: 25px;
+  line-height: 1.35;
+}
+.guide-modal p {
+  margin: 8px 0 24px;
+  font-size: 15px;
+}
+.guide-modal > small {
+  display: block;
+  margin-top: 16px;
+}
+.guide-pictures {
+  position: relative;
+  height: 318px;
+  margin: -34px -36px 14px;
+  background:
+    linear-gradient(transparent 45%, white),
+    linear-gradient(105deg, #cfd6ff, #b9adff 45%, #f3cdf0);
+}
+.guide-pictures img {
+  position: absolute;
+  width: 294px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  background: white;
+  box-shadow: 0 10px 26px rgb(59 47 138 / 0.18);
+}
+.guide-pictures img:first-child {
+  top: 26px;
+  left: 50%;
+  width: 300px;
+  padding: 0;
+  translate: -50%;
+}
+.guide-pictures img:nth-child(2) {
+  top: 206px;
+  left: 26px;
+}
+.guide-pictures img:last-child {
+  top: 254px;
+  right: 26px;
+  left: auto;
+}
+.guide-pictures img:nth-child(2):last-child {
+  top: 267px;
+}
+.guide-choice {
+  display: flex;
+  gap: 10px;
+}
+.guide-choice button {
+  flex: 3 1 0;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 12px;
+  background: #f1f2f6;
+  font-size: 15px;
+}
+.guide-choice .primary {
+  flex-grow: 7;
+  background: var(--purple);
+  font-size: 16px;
+}
+.guide-choice .primary:hover {
+  background: #4839ce;
+}
+@media (max-width: 767px) {
+  .guide-open {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-moving .guide-spot,
+  .guide-moving .guide-ring {
+    transition: all 0.3s ease;
+  }
+  .guide-bubble {
+    transition: opacity 0.15s;
+  }
+  .guide-modal {
+    animation: guide-rise 0.2s ease-out;
+  }
+  @keyframes guide-rise {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+}

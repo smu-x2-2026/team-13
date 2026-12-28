@@ -8,6 +8,7 @@
     "types": "openapi-typescript http://127.0.0.1:8000/openapi.json --default-non-nullable false -o src/api/types.ts && prettier --write src/api/types.ts",
     "test": "vitest run",
     "e2e": "node tests/browser.mjs",
+    "e2e:guide": "node tests/guide.mjs",
     "e2e:landing": "node tests/landing.mjs"
   },
   "dependencies": {

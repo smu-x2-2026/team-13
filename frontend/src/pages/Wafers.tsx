@@ -82,7 +82,7 @@ function Inference({
   action?: ReactNode;
 }) {
   return (
-    <article className="inference-card">
+    <article className="inference-card" data-guide="cause">
       <h2>초기 시나리오 확률</h2>
       <p className="inference-summary">
         예측{" "}
@@ -217,7 +217,7 @@ function Detail({ id, model }: { id: string; model: Model }) {
         </h2>
       </div>
       <div className="grid">
-        <article>
+        <article data-guide="thickness">
           <div className="row">
             <h2>웨이퍼 두께 분포</h2>
             <span className="wafer-size">{values.length}점 · 300 mm</span>
@@ -235,6 +235,7 @@ function Detail({ id, model }: { id: string; model: Model }) {
                 2D 분포도
               </button>
               <button
+                data-guide="surface-button"
                 aria-pressed={isSurface}
                 onClick={() => setView("surface")}
               >
@@ -256,10 +257,14 @@ function Detail({ id, model }: { id: string; model: Model }) {
             )}
           </div>
           {isSurface && (
-            <div className="wafer-distribution">
+            <div className="wafer-distribution" data-guide="surface">
               <Suspense
                 fallback={
-                  <p className="wafer-map-error" role="status">
+                  <p
+                    className="wafer-map-error"
+                    role="status"
+                    data-guide="surface-loading"
+                  >
                     3D 표면을 불러오는 중…
                   </p>
                 }
@@ -514,7 +519,7 @@ export default function Wafers() {
             </div>
             <Notice loading={q.isPending} error={q.error} />
             {q.data && (
-              <>
+              <div data-guide="cases">
                 <div className="scroll">
                   <table>
                     <thead>
@@ -538,6 +543,7 @@ export default function Wafers() {
                       {q.data.items.map((c) => (
                         <tr
                           key={c.case_id}
+                          data-case={c.case_id}
                           className={data.id === c.case_id ? "chosen" : ""}
                         >
                           <td>
@@ -601,7 +607,7 @@ export default function Wafers() {
                     </button>
                   </div>
                 </div>
-              </>
+              </div>
             )}
           </article>
         </>

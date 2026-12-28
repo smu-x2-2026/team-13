@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { api } from "./api/client";
 import { BrandLockup } from "./components/BrandLogo";
+import Guide from "./components/Guide";
 import Dashboard from "./pages/Dashboard";
 import Wafers from "./pages/Wafers";
 import Sessions from "./pages/Sessions";
@@ -66,6 +67,7 @@ export default function Workspace() {
         <div className="body">
           <div className="title">
             <h1>{page[2]}</h1>
+            <Guide />
             <span
               className={"badge " + (h.isError ? "FAIL" : h.data ? "PASS" : "")}
             >

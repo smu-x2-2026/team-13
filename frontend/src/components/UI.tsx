@@ -81,7 +81,7 @@ export function Probs({
   return (
     <div>
       {ids.map((k) => (
-        <div key={k} className="prob">
+        <div key={k} className="prob" data-scenario={k}>
           <span>
             {k} · {names[k]}
           </span>
