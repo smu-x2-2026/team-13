@@ -3,6 +3,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, direct, type S, type Model, type Cases } from "../api/client";
 import { demo, fmt, ids, Models, Notice, pct, Probs } from "../components/UI";
+import {
+  Distribution,
+  DistributionScale,
+} from "../components/WaferDistribution";
 const sensors: Record<string, string> = {
   temp_center_C: "중앙 온도 (°C)",
   temp_edge_C: "외곽 온도 (°C)",
@@ -148,6 +152,9 @@ function Predict({ model }: { model: Model }) {
   );
 }
 function Detail({ id, model }: { id: string; model: Model }) {
+  const [view, setView] = useState<"distribution" | "points">("distribution");
+  const [showPoints, setShowPoints] = useState(true);
+  const isDistribution = view === "distribution";
   const q = useQuery({
     queryKey: ["case", id, model],
     queryFn: () => api.detail(id, model),
@@ -177,48 +184,116 @@ function Detail({ id, model }: { id: string; model: Model }) {
             <h2>웨이퍼 두께 분포</h2>
             <span className="wafer-size">{values.length}점 · 300 mm</span>
           </div>
-          <svg
-            className="wafer"
-            viewBox="-156 -156 312 312"
-            aria-label="웨이퍼 측정점"
+          <div
+            className="row wafer-controls"
+            role="group"
+            aria-label="웨이퍼맵 보기"
           >
-            <circle r="150" fill="#f3f5fc" stroke="#cad1e3" />
-            {[35, 70, 105, 140].map((r) => (
-              <circle
-                key={r}
-                r={r}
-                stroke="#ced5e8"
-                strokeDasharray="3 3"
-                fill="none"
-              />
-            ))}
-            {d.points.map((p) => (
-              <g
-                key={p.point_id}
-                transform={"translate(" + p.x_mm + " " + -p.y_mm + ")"}
+            <div className="actions">
+              <button
+                aria-pressed={isDistribution}
+                onClick={() => setView("distribution")}
               >
-                <title>
-                  #{p.point_id} ({p.x_mm}, {p.y_mm}) mm · {p.thickness_nm} nm
-                </title>
-                <circle
-                  r={12}
-                  fill={
-                    "hsl(" +
-                    (215 - (199 * (p.thickness_nm - lo)) / (hi - lo || 1)) +
-                    " 67% 37%)"
-                  }
+                2D 분포도
+              </button>
+              <button
+                aria-pressed={!isDistribution}
+                onClick={() => setView("points")}
+              >
+                {values.length}점 보기
+              </button>
+            </div>
+            {isDistribution && (
+              <label className="wafer-points-toggle">
+                <input
+                  type="checkbox"
+                  checked={showPoints}
+                  onChange={(e) => setShowPoints(e.target.checked)}
                 />
-                <text textAnchor="middle" y="2.5" fontSize="7.4" fill="white">
-                  {p.thickness_nm.toFixed(1)}
-                </text>
-              </g>
-            ))}
-          </svg>
-          <div className="actions scale">
-            {fmt(lo)} nm
-            <i />
-            {fmt(hi)} nm
+                측정점 표시
+              </label>
+            )}
           </div>
+          <div className={isDistribution ? "wafer-distribution" : undefined}>
+            <div className={isDistribution ? "wafer-map wafer" : undefined}>
+              {isDistribution && <Distribution points={d.points} />}
+              <svg
+                className={isDistribution ? "wafer-overlay" : "wafer"}
+                viewBox="-156 -156 312 312"
+                aria-label="웨이퍼 측정점"
+              >
+                <circle
+                  r="150"
+                  fill={isDistribution ? "none" : "#f3f5fc"}
+                  stroke="#cad1e3"
+                />
+                {!isDistribution &&
+                  [35, 70, 105, 140].map((r) => (
+                    <circle
+                      key={r}
+                      r={r}
+                      stroke="#ced5e8"
+                      strokeDasharray="3 3"
+                      fill="none"
+                    />
+                  ))}
+                {(!isDistribution || showPoints) &&
+                  d.points.map((p) => (
+                    <g
+                      key={p.point_id}
+                      transform={"translate(" + p.x_mm + " " + -p.y_mm + ")"}
+                    >
+                      <title>
+                        #{p.point_id} ({p.x_mm}, {p.y_mm}) mm · {p.thickness_nm}{" "}
+                        nm
+                      </title>
+                      {isDistribution ? (
+                        <circle
+                          r={3}
+                          fill="#ffffff80"
+                          stroke="#253554"
+                          strokeWidth={0.9}
+                        />
+                      ) : (
+                        <>
+                          <circle
+                            r={12}
+                            fill={
+                              "hsl(" +
+                              (215 -
+                                (199 * (p.thickness_nm - lo)) /
+                                  (hi - lo || 1)) +
+                              " 67% 37%)"
+                            }
+                          />
+                          <text
+                            textAnchor="middle"
+                            y="2.5"
+                            fontSize="7.4"
+                            fill="white"
+                          >
+                            {p.thickness_nm.toFixed(1)}
+                          </text>
+                        </>
+                      )}
+                    </g>
+                  ))}
+              </svg>
+            </div>
+            {isDistribution && <DistributionScale />}
+          </div>
+          {!isDistribution && (
+            <div className="actions scale">
+              {fmt(lo)} nm
+              <i />
+              {fmt(hi)} nm
+            </div>
+          )}
+          {isDistribution && (
+            <p className="wafer-map-note">
+              사선은 가장 바깥 측정점 경계 밖의 RBF 외삽값입니다.
+            </p>
+          )}
           <p>
             평균 {fmt(d.wafer_summary.mean_nm)} nm · NU{" "}
             {fmt(d.wafer_summary.NU_pct)}% · 편차 {fmt(d.wafer_summary.gap_nm)}{" "}

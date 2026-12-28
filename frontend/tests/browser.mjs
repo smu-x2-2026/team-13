@@ -32,8 +32,42 @@ try {
   assert.equal(await p.locator(".stats svg, .title span").count(), 0);
   await link("Wafer Analysis");
   await click("시연 사례");
+  const map = p.getByRole("img", {
+    name: "RBF 2D 두께 분포도와 외곽 외삽 영역",
+  });
+  const overlay = p.locator(".wafer-overlay g");
+  await map.waitFor();
+  assert(
+    await map.evaluate((svg) => {
+      const wafer = svg.querySelector("clipPath circle");
+      const sampled = svg.querySelector("mask polygon");
+      const paths = [...svg.querySelectorAll("g[clip-path] path")];
+      const edge = new DOMPoint(156, 8);
+      return (
+        sampled.isPointInFill(new DOMPoint(156, 156)) &&
+        !sampled.isPointInFill(edge) &&
+        wafer.isPointInFill(edge) &&
+        !wafer.isPointInFill(new DOMPoint(156, 4)) &&
+        !!svg.querySelector("rect[mask]") &&
+        paths.some((path) => path.isPointInFill(new DOMPoint(156, 156)))
+      );
+    }),
+  );
+  assert.equal(await overlay.count(), 49);
+  assert.equal(
+    await p.getByRole("list", { name: "두께 구간" }).locator("li").count(),
+    9,
+  );
+  const toggle = p.getByRole("checkbox", { name: "측정점 표시" });
+  await toggle.uncheck();
+  assert.equal(await overlay.count(), 0);
+  await click("49점 보기");
   await p.locator("svg.wafer").waitFor();
   assert.equal(await p.locator(".wafer g").count(), 49);
+  await click("2D 분포도");
+  assert.equal(await overlay.count(), 0);
+  await toggle.check();
+  assert.equal(await overlay.count(), 49);
   assert.equal(await p.locator(".prob").count(), 9);
   assert.equal(await p.locator(".deviations dd").count(), 3);
   await p.screenshot({ path: ".local/wafer.png" });
@@ -134,7 +168,10 @@ try {
   await link("Wafer Analysis");
   await click("+ 신규 웨이퍼 추론");
   const spec = await (
-    await p.request.get((process.env.VITE_API_BASE_URL || "http://127.0.0.1:8000") + "/openapi.json")
+    await p.request.get(
+      (process.env.VITE_API_BASE_URL || "http://127.0.0.1:8000") +
+        "/openapi.json",
+    )
   ).json();
   const sample = spec.components.schemas.PredictRequest.examples[0];
   for (const [k, v] of Object.entries(sample))
