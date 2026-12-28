@@ -9,6 +9,9 @@ export default defineConfig({
           if (id.includes("/node_modules/")) {
             // Loaded only with the lazy 3D wafer view.
             if (id.includes("/node_modules/three/")) return "three";
+            // Used by the landing page, which must not pull in the charts.
+            if (/\/node_modules\/(d3-contour|d3-array|internmap)\//.test(id))
+              return "contour";
             if (
               /\/(recharts|victory-vendor|d3-[^/]+|@reduxjs|react-redux)\//.test(
                 id,

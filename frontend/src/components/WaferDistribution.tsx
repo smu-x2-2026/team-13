@@ -141,7 +141,16 @@ function makeDistribution(points: Point[]) {
   return { layers, outline };
 }
 
-export function Distribution({ points }: { points: Point[] }) {
+// `pale` fades everything outside the outermost points instead of hatching it.
+export function Distribution({
+  points,
+  pale = false,
+  label = "RBF 2D 두께 분포도와 외곽 외삽 영역",
+}: {
+  points: Point[];
+  pale?: boolean;
+  label?: string;
+}) {
   const id = useId();
   const center = mapSize / 2;
   const distribution = useMemo(() => makeDistribution(points), [points]);
@@ -158,7 +167,7 @@ export function Distribution({ points }: { points: Point[] }) {
       className="wafer-contours"
       viewBox={`0 0 ${mapSize} ${mapSize}`}
       role="img"
-      aria-label="RBF 2D 두께 분포도와 외곽 외삽 영역"
+      aria-label={label}
     >
       <defs>
         <clipPath id={`${id}-wafer`}>
@@ -173,7 +182,16 @@ export function Distribution({ points }: { points: Point[] }) {
           height={mapSize}
         >
           <circle cx={center} cy={center} r={radius} fill="white" />
-          <polygon points={distribution.outline} fill="black" />
+          {pale ? (
+            <circle
+              cx={center}
+              cy={center}
+              r={Math.max(...points.map((p) => Math.hypot(p.x_mm, p.y_mm)))}
+              fill="black"
+            />
+          ) : (
+            <polygon points={distribution.outline} fill="black" />
+          )}
         </mask>
         <pattern
           id={`${id}-hatch`}
@@ -227,16 +245,19 @@ export function Distribution({ points }: { points: Point[] }) {
       <rect
         width={mapSize}
         height={mapSize}
-        fill={`url(#${id}-hatch)`}
+        fill={pale ? "#fff" : `url(#${id}-hatch)`}
+        fillOpacity={pale ? 0.6 : undefined}
         mask={`url(#${id}-edge)`}
       />
-      <polygon
-        points={distribution.outline}
-        fill="none"
-        stroke="#fff"
-        strokeOpacity={0.84}
-        strokeWidth={1}
-      />
+      {!pale && (
+        <polygon
+          points={distribution.outline}
+          fill="none"
+          stroke="#fff"
+          strokeOpacity={0.84}
+          strokeWidth={1}
+        />
+      )}
     </svg>
   );
 }
