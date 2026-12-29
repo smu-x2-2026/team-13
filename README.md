@@ -12,9 +12,9 @@
 
 </div>
 
-[![FabCheck 웹 서비스 실행 화면 — 클릭 시 라이브 데모로 이동](docs/4-ui/screenshots/landing.png)](https://fabcheck-demo.vercel.app/)
+https://github.com/user-attachments/assets/7e21dcbb-ea07-43fd-95f8-28b1ced113ce
 
-<p align="center"><sub>합성 데이터(v2.1) 기반 공개 데모 — <a href="https://fabcheck-demo.vercel.app/">fabcheck-demo.vercel.app</a>에서 설치 없이 바로 체험할 수 있습니다.</sub></p>
+<p align="center"><sub>합성 데이터(v2.1) 기반 시연 영상 — <a href="https://fabcheck-demo.vercel.app/">fabcheck-demo.vercel.app</a>에서 설치 없이 바로 체험할 수 있습니다.</sub></p>
 
 > [!NOTE]
 > **v2.1 최종 공식 `test` (360건, 단 1회 평가) 핵심 결과** — 교육용 합성 데이터 기준이며, 실제 생산라인 성능·절감 실적이 아닙니다.
@@ -335,20 +335,20 @@ FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL, [
 
 ### 6.1 주요 실행 화면
 
-> 아래 캡처는 로컬 실행 및 [공개 데모](https://fabcheck-demo.vercel.app/) 화면이다(`v2.1` 합성 데이터, `V2CASE00730` 및 `val` 360건 기준). **Landing (`/`)** 화면은 문서 최상단 대표 배너에 배치했다.
+> 아래 캡처는 로컬 실행 및 [공개 데모](https://fabcheck-demo.vercel.app/) 화면이다(`v2.1` 합성 데이터, `V2CASE00730` 및 `val` 360건 기준).
 
 ![FabCheck Troubleshooting 실행 화면 — V2CASE00730 1단계 검사 후 베이즈 갱신 및 T02 추천](docs/4-ui/screenshots/troubleshooting.png)
 
 <details>
-<summary>나머지 실행 화면 더 보기 (Wafer 2D/3D · Dashboard · Performance · Settings)</summary>
+<summary>나머지 실행 화면 더 보기 (Landing · Dashboard · Wafer 2D/3D · Performance · Settings)</summary>
+
+| Landing (`/`) | Dashboard (`/dashboard`) |
+|---|---|
+| ![FabCheck Landing 실행 화면](docs/4-ui/screenshots/landing.png) | ![FabCheck Dashboard 실행 화면](docs/4-ui/screenshots/dashboard.png) |
 
 | Wafer Analysis — 2D RBF 분포도 (`V2CASE00730`) | Wafer Analysis — 3D 두께 표면 (`V2CASE00730`) |
 |---|---|
 | ![FabCheck Wafer Analysis 2D 실행 화면](docs/4-ui/screenshots/wafer-analysis-2d.png) | ![FabCheck Wafer Analysis 3D 실행 화면](docs/4-ui/screenshots/wafer-analysis-3d.png) |
-
-**Dashboard (`/dashboard`) — 전체 1,800장 요약 · 챔버별 불량률 · 로트 추이**
-
-![FabCheck Dashboard 실행 화면](docs/4-ui/screenshots/dashboard.png)
 
 **Performance (`/performance`) — `val` 360건 4대 전략 비교 및 정지 손실 단가(`r`) 민감도**
 
