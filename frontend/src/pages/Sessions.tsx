@@ -111,14 +111,14 @@ export default function Sessions() {
                 onChange={choose}
               />
             ) : (
-              <select
-                aria-label="모델"
-                onChange={(e) => choose(e.target.value)}
-              >
-                <option value="">설정된 기본 모델</option>
-                <option value={direct}>9개 시나리오 직접 분류</option>
-                <option value="multilabel_converted9">멀티라벨 변환</option>
-              </select>
+              <label className="model">
+                원인 추정 모델
+                <select onChange={(e) => choose(e.target.value)}>
+                  <option value="">설정된 기본 모델</option>
+                  <option value={direct}>9개 시나리오 직접 분류</option>
+                  <option value="multilabel_converted9">멀티라벨 변환</option>
+                </select>
+              </label>
             )}
             <button
               className="primary"

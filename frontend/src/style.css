@@ -240,6 +240,9 @@ button:disabled {
   background: #fff4df;
   color: #955200;
 }
+.text-strong {
+  color: #172039;
+}
 .text-hold {
   color: #955200;
 }
@@ -335,6 +338,38 @@ article {
   height: 16px;
   background: #182139;
 }
+.intro > :first-child {
+  margin-top: 0;
+}
+.intro > :last-child {
+  margin-bottom: 0;
+}
+.costs {
+  max-width: 760px;
+}
+.costs > div {
+  display: grid;
+  grid-template-columns: 90px 1fr 80px;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.costs strong {
+  text-align: right;
+}
+.costs .track {
+  height: 14px;
+}
+.costs i {
+  background: #b4bccb;
+}
+.costs .own {
+  color: var(--purple);
+  font-weight: 700;
+}
+.costs .own i {
+  background: var(--purple);
+}
 .distribution {
   display: grid;
   grid-template-columns: 40% 1fr;
@@ -407,6 +442,10 @@ td {
 th {
   background: #f6f7fb;
   color: #596984;
+}
+th.wrap {
+  min-width: 150px;
+  white-space: normal;
 }
 td input {
   width: 108px;
@@ -548,6 +587,19 @@ label {
   color: #4f5e76;
   font-size: 13px;
   font-weight: 600;
+}
+.model {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.actions .model {
+  margin-top: 0;
+}
+.rates {
+  align-items: flex-end;
+  margin-top: 14px;
 }
 fieldset {
   min-width: 0;
