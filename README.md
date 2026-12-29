@@ -23,11 +23,13 @@
 |:---:|:---:|:---:|:---:|
 | **`98.24%`**<br><sub>초기 AI `95.56%`</sub> | **`64.52% → 95.70%`**<br><sub>`+31.18%p` (93회)</sub> | **`38.93%`**<br><sub>평균 `18.39만 원`</sub> | **`18.84%` · `8.65%`**<br><sub>`vs 최대IG` 목표 `10%` 미달</sub> |
 
-<p align="center">
-  <strong>목차</strong> &nbsp;|&nbsp;
-  <a href="#intro">01 소개</a> · <a href="#flow">02 작동 원리</a> · <a href="#roadmap">03 로드맵</a> · <a href="#architecture">04 시스템 구조</a> · <a href="#algorithm">05 알고리즘</a><br>
-  <a href="#screens">06 화면과 API</a> · <a href="#validation">07 검증 결과</a> · <a href="#roles">08 역할</a> · <a href="#status">09 진행 현황</a> · <a href="#start">10 자료와 실행</a>
-</p>
+| 목차 · 설계 및 알고리즘 | 목차 · 구현 · 검증 · 실행 |
+|---|---|
+| [01. 프로젝트 소개](#intro) | [06. 웹 화면 및 백엔드 구현](#screens) |
+| [02. 서비스 작동 원리](#flow) | [07. 성능 검증 및 강건성 결과](#validation) |
+| [03. 개발 로드맵](#roadmap) | [08. 역할 분담](#roles) |
+| [04. 시스템 구조](#architecture) | [09. 진행 현황](#status) |
+| [05. 핵심 알고리즘](#algorithm) | [10. 자료와 실행 방법](#start) |
 
 ---
 
