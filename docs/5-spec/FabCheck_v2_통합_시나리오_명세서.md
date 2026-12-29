@@ -1,7 +1,7 @@
 # FabCheck v2 통합 시나리오 명세서 (`noisy_fab` + `multi_cause` 현실화 확장판)
 
 > **문서 성격**: 기존 v2 관련 문서(`04-realistic-scenario-v2.md`, `fabcheck-scenario-report-v2.md`, `fabcheck-scenario-report-v2.html`, `FabCheck_v2_시나리오_보고서.md`)를 하나로 통합한 **v2 단일 기준 문서(Source of Truth)**입니다.  
-> **읽는 법**: 비전공자·평가자는 **Part 1과 Part 5(출처·한계·용어 정리)**를 중심으로, 4~6단계 연동 및 기술 검증이 필요한 팀원은 **Part 2~4**를 참고하시면 됩니다. 기본 공정 물리·문헌 근거(R0~R6)는 [FabCheck v1 통합 시나리오 명세서](FabCheck_v1_통합_시나리오_명세서.md)를 계승하며, v1 파일과 데이터는 일절 수정하지 않고 별도 파이프라인(`*_v2.py`, `data/generated/v2/`)으로 분리 구축했습니다.  
+> **읽는 법**: 비전공자·평가자는 **Part 1과 Part 5(출처·한계·용어 정리)**를 중심으로, `4~6단계` 연동 및 기술 검증이 필요한 팀원은 **`Part 2~4`**를 참고하시면 됩니다. 기본 공정 물리·문헌 근거(`R0~R6`)는 [FabCheck v1 통합 시나리오 명세서](FabCheck_v1_통합_시나리오_명세서.md)를 계승하며, v1 파일과 데이터는 일절 수정하지 않고 별도 파이프라인(`*_v2.py`, `data/generated/v2/`)으로 분리 구축했습니다.
 > **검증 상태**: `seed = 20260402`, 전체 단위 테스트 **28 / 28 OK** (v1 14개 + v2 10개 + v2 9-시나리오 직접 분류 4개).
 
 ## 목차
@@ -28,7 +28,7 @@
 ## Part 1. 한눈에 보는 v2 요약 (비전공자·평가자용)
 
 ### 1.1 배경: 5대 불량 원인·검사 치트시트
-v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수 있도록 v1의 5대 원인(`C01`~`C05`)과 대응 검사(`T01`~`T05`)를 먼저 요약했습니다(`C00`은 정상 상태, 목표 두께 `100 nm`, 합격 기준 평균 `97~103 nm` & `NU ≤ 3%`).
+v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수 있도록 v1의 5대 원인(`C01~C05`)과 대응 검사(`T01~T05`)를 먼저 요약했습니다(`C00`은 정상 상태, 목표 두께 `100 nm`, 합격 기준 평균 `97~103 nm` & `NU ≤ 3%`).
 
 | 원인 코드 | 불량 내용 | 웨이퍼 두께 특징 | 대응 검사 | 직접비 / 정지 시간 |
 | :--- | :--- | :--- | :--- | :---: |
@@ -51,8 +51,8 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 | 트랙 | 대상 데이터 | 핵심 현실화 요소 | 4~6단계 연동 방식 | 주요 산출물 (`data/generated/v2/`) |
 | :--- | :--- | :--- | :--- | :--- |
 | **Track 1 (`v2_noisy_single`)** | 단일 6종 `1,440건` (`train 864 / val 288 / test 288`) | 문헌 범위 센서 드리프트 + 공정 센서 9열 약 15% 결측 | **v1과 동일한 16열 CSV 스키마 유지** (코드 무수정 즉시 교체 가능) | `initial_probabilities_v2_noisy_single.csv`, `model_artifact_v2_noisy_single.json` |
-| **Track 2 (`v2_multi_cause`)** | 단일 6종 `1,440건` + 복합 3쌍 `360건` = **`1,800건`** (`train 1,080 / val 360 / test 360`) | `noisy_fab` + 복합 3쌍(`M01`~`M03`) + Noisy-OR 우도 + 독립 `sigmoid` 멀티라벨 확률 | 원인별 독립 확률 `p_C01`~`p_C05` + `p_C00_normal` 출력 (다중 원인 추천·종료 조건 확장용) | `initial_probabilities_v2_multi_cause.csv`, `model_artifact_v2_multi_cause.json` |
-| **Track 3 (`v2_nine_scenario`)** | Track 2와 동일한 **`1,800건`** (`train 1,080 / val 360 / test 360`) | 공식 9개 시나리오(`C00`~`C05`, `M01`~`M03`) 직접 softmax 다중분류 + 물리 교호작용 68피처 + `val` Temperature Scaling (`test` 360건 미평가 보존) | 9개 시나리오 확률 합 = `1.0` (`p_C00`~`p_M03`) + 불량 8시나리오 조건부 확률 합 = `1.0` (멀티라벨 변환 방식과 `val` 비교·최종 선정용) | `initial_probabilities_v2_nine_scenario.csv`, `model_artifact_v2_nine_scenario.json`, `model_validation_report_v2_nine_scenario.json` |
+| **Track 2 (`v2_multi_cause`)** | 단일 6종 `1,440건` + 복합 3쌍 `360건` = **`1,800건`** (`train 1,080 / val 360 / test 360`) | `noisy_fab` + 복합 3쌍(`M01~M03`) + Noisy-OR 우도 + 독립 `sigmoid` 멀티라벨 확률 | 원인별 독립 확률 `p_C01~p_C05` + `p_C00_normal` 출력 (다중 원인 추천·종료 조건 확장용) | `initial_probabilities_v2_multi_cause.csv`, `model_artifact_v2_multi_cause.json` |
+| **Track 3 (`v2_nine_scenario`)** | Track 2와 동일한 **`1,800건`** (`train 1,080 / val 360 / test 360`) | 공식 9개 시나리오(`C00~C05`, `M01~M03`) 직접 softmax 다중분류 + 물리 교호작용 68피처 + `val` Temperature Scaling (`test` 360건 미평가 보존) | 9개 시나리오 확률 합 = `1.0` (`p_C00~p_M03`) + 불량 8시나리오 조건부 확률 합 = `1.0` (멀티라벨 변환 방식과 `val` 비교·최종 선정용) | `initial_probabilities_v2_nine_scenario.csv`, `model_artifact_v2_nine_scenario.json`, `model_validation_report_v2_nine_scenario.json` |
 
 > **의도적 제외 범위**: 미확인 원인(`C99`)과 3개 이상 동시 발생(전체 32개 부분집합)은 라벨 희소성과 검증 산만도를 막기 위해 v2에서 명시적으로 제외했습니다.
 
@@ -76,8 +76,8 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 
 ### 2.1 시나리오 구성 및 층화 분할
 - **총 규모 (`seed = 20260402`)**: 300개 독립 `run_group_id`(`lot_id`) × 6매/로트 = **1,800건** (`points.csv` **88,200행**, 웨이퍼당 49점)입니다.
-- **단일 6종 (`C00`~`C05`)**: 원인별 40개 런 그룹(240건) → 총 `1,440건` (챔버 A~D 각 60건 균등).
-- **복합 3쌍 (`M01`~`M03`)**: 쌍별 20개 런 그룹(120건) → 총 `360건` (챔버 A~D 각 30건 균등).
+- **단일 6종 (`C00~C05`)**: 원인별 40개 런 그룹(240건) → 총 `1,440건` (챔버 `A~D` 각 60건 균등).
+- **복합 3쌍 (`M01~M03`)**: 쌍별 20개 런 그룹(120건) → 총 `360건` (챔버 `A~D` 각 30건 균등).
   - **`M01` (`C03 + C04`)**: 샤워헤드 국부 홀 막힘 + 챔버 압력/APC 이상 (방위각 비대칭 + 압력 진동 동시 발생)
   - **`M02` (`C01 + C02`)**: 히터 외곽 온도 저하 + 외곽 가스 유량 분배 저하 (방사형 외곽 박막화 중첩)
   - **`M03` (`C01 + C05`)**: 히터 외곽 온도 저하 + 광학 계측기 외곽 편향 (`point_truth.csv`에는 `C01` 참두께 이상만 반영하고, `points.csv` 관측 두께에만 `C05` 외곽 음(-) 편향을 추가해 실제 공정 불량과 계측 오차 중첩을 재현)
@@ -161,7 +161,7 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
 
 ### 3.4 Track 3 (`v2_nine_scenario`, 공식 9개 시나리오 직접 분류 · val 360건 검증)
 
-기존 멀티라벨 모델(`v2_multi_cause`)을 그대로 유지한 채, 별도 스크립트(`scripts/train_nine_scenario_model_v2.py`)로 공식 9개 시나리오(`C00`~`C05`, `M01`~`M03`)를 직접 분류하고 9개 확률 합이 `1.0`이 되도록 보정하는 모델입니다. 멀티라벨→9개 결합확률 변환 방식과 동일한 `val`(360건)에서 공정 비교한 뒤 최종 모델을 선정할 수 있도록 **`test` 분할 360건은 라벨 평가를 수행하지 않고 보존**했습니다(`test_evaluated: false`).
+기존 멀티라벨 모델(`v2_multi_cause`)을 그대로 유지한 채, 별도 스크립트(`scripts/train_nine_scenario_model_v2.py`)로 공식 9개 시나리오(`C00~C05`, `M01~M03`)를 직접 분류하고 9개 확률 합이 `1.0`이 되도록 보정하는 모델입니다. 멀티라벨→9개 결합확률 변환 방식과 동일한 `val`(360건)에서 공정 비교한 뒤 최종 모델을 선정할 수 있도록 **`test` 분할 360건은 라벨 평가를 수행하지 않고 보존**했습니다(`test_evaluated: false`).
 
 - **후보 비교 및 최종 선정 (`val`, 360건)**: 선형 L2 다항 로지스틱 회귀(32피처, `val` Log-Loss `0.0751`), 물리 교호작용 L2 다항 로지스틱 회귀(68피처, `val` Log-Loss **`0.0529`**), 랜덤 포레스트(80트리, `val` Log-Loss `0.1767`)를 비교해 **물리 교호작용 L2 다항 로지스틱 회귀(`T = 0.2500`)**를 최종 채택했습니다.
 - **식별자 누수 점검 (`chamber + slot`, `val`)**: 정확도 `0.1333`, Log-Loss `2.1535`, 평균 엔트로피 `3.1069 bits`로 Prior Baseline과 완전히 동일해 식별자 누수가 없음을 확인했습니다.
@@ -190,7 +190,7 @@ v2 문서만 단독으로 보실 때도 코드 의미를 바로 파악하실 수
    - 단건 실시간 추론: `train_cause_model_v2.predict_case_v2_multi(feature_dict, artifact)`
 3. **`data/generated/v2/initial_probabilities_v2_nine_scenario.csv`** (`1,800행`, 22열, 정답 열 배제)
    - 열: `case_id, split, predicted_scenario, entropy_bits, p_C00..p_M03, p_C01_fault..p_M03_fault, top_features`
-   - 9개 시나리오 확률(`p_C00`~`p_M03`) 합 = `1.0`, 불량 8시나리오 조건부 확률(`p_C01_fault`~`p_M03_fault`) 합 = `1.0` (`likelihood.csv`의 9개 `scenario_id`/`cause_id`와 1:1 대응).
+   - 9개 시나리오 확률(`p_C00~p_M03`) 합 = `1.0`, 불량 8시나리오 조건부 확률(`p_C01_fault~p_M03_fault`) 합 = `1.0` (`likelihood.csv`의 9개 `scenario_id`/`cause_id`와 1:1 대응).
    - 단건 실시간 추론: `train_nine_scenario_model_v2.predict_case_v2_nine_scenario(feature_dict, artifact)`
 4. **v1 폴더 교체 호환 열 (`cause_id`)**: `data/generated/v2/`의 `truth.csv`, `likelihood.csv`, `splits.csv`는 모두 `scenario_id`와 동일한 값의 v1 호환 열 `cause_id`를 함께 제공하므로, 4~6단계 팀원이 데이터 경로를 `data/generated/`에서 `data/generated/v2/`로 교체할 때 `KeyError: 'cause_id'` 없이 연동할 수 있습니다.
 
@@ -218,7 +218,7 @@ python3 -m unittest discover -s tests -v
 1. **합성 데이터의 순환성(Circularity) 한계**: 데이터 생성 물리식과 가우시안 잡음 구조가 비교적 선형에 가까워 단순한 L2 로지스틱 회귀가 높은 점수를 얻었습니다. 실제 공장의 RF 플라스마 비선형성, PM(예방정비) 주기별 드리프트, 레시피 전환은 포함되지 않았으므로, 절대 정확도 수치 자체보다 **조건이 거칠어질 때(v1 → `v2_noisy_single` → `v2_multi_cause`) 불확실성 추이와 4단계 추천 엔진의 대응력**을 검증하는 기준으로 해석하셔야 합니다.
 2. **독립 무작위 결측(MCAR) 가정**: 현재 v2는 9개 공정 센서 열에 서로 독립적으로 약 15% 결측을 주입합니다. 실제 FDC 환경에서 통신 장애나 인터락으로 로트 전체·연관 센서 묶음이 한꺼번에 빠지는 **블록 결측(MAR/MNAR)**은 향후 스트레스 테스트 확장 항목입니다.
 3. **복합 원인 독립성·Noisy-OR 가정 및 제외 범위**: `v2_multi_cause`는 5개 원인을 독립 이진 분류기(`sigmoid`)로 추정하고 정상 확률을 $P(\mathrm{C00}) = \prod_{i=1}^{5}(1 - P(C_i))$로 계산하며, 복합 검사 우도도 교호작용이 없는 Noisy-OR 식으로 근사합니다. 미확인 원인(`C99`)과 3개 이상 동시 발생은 제외했으며, `C99`는 모든 원인 확률이 임계값 미만일 때 엔지니어에게 별도 알림을 보내는 규칙으로 분리 처리하는 방식을 권장합니다.
-4. **검사 비용·정지 시간·우도표의 가정값 성격**: `test_catalog.csv`(5만~150만 원, 정지 0~120분)와 `likelihood.csv`(탐지율 `0.90~0.98`)는 공개된 업계 표준이 없어 기획안 기준으로 설정한 값입니다. 실제 라인 적용 시 외부 CSV 카탈로그 값만 현장 단가로 교체하면 알고리즘이 그대로 동작하도록 분리 설계했습니다.
+4. **검사 비용·정지 시간·우도표의 가정값 성격**: `test_catalog.csv`(`5만~150만 원`, 정지 `0~120분`)와 `likelihood.csv`(탐지율 `0.90~0.98`)는 공개된 업계 표준이 없어 기획안 기준으로 설정한 값입니다. 실제 라인 적용 시 외부 CSV 카탈로그 값만 현장 단가로 교체하면 알고리즘이 그대로 동작하도록 분리 설계했습니다.
 5. **4~6단계 팀원 연동 시 차이점**: `v2_noisy_single`은 v1과 동일한 16열 스키마(확률 합 = 1)라 즉시 교체 가능하지만, `v2_multi_cause`는 원인별 독립 확률(합 ≠ 1)을 출력하므로 4단계 베이즈 갱신식과 종료 조건(상위 1개만 확정하고 멈추지 않고 잔여 위험 원인이 임계값 이상이면 추가 검사 추천)을 다중 원인 구조에 맞게 확장하셔야 합니다.
 
 ### 5.3 비전공자를 위한 핵심 용어 정리

@@ -1,6 +1,6 @@
 # FabCheck FastAPI 백엔드 실행 및 React 연동 가이드
 
-React 프론트엔드(5개 화면)와 Python AI/추천 엔진을 연결하는 FastAPI 백엔드 서버입니다.
+React 프론트엔드(랜딩페이지 + 워크스페이스 5화면)와 Python AI/추천 엔진을 연결하는 FastAPI 백엔드 서버입니다.
 
 전체 API 입출력 계약과 DB 스키마는 [docs/5-spec/spec.md](../docs/5-spec/spec.md)를 참고하세요.
 

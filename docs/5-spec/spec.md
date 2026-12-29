@@ -1,8 +1,8 @@
 # FabCheck 백엔드 API 및 아키텍처 명세서 (`spec.md`)
 
-> **문서 성격**: React 프론트엔드(5개 화면)와 Python FastAPI 백엔드(`backend/`) 간의 **공식 API 계약서(Contract)** 및 DB·계층 설계서입니다.
+> **문서 성격**: React 프론트엔드(랜딩페이지 + 워크스페이스 5화면)와 Python FastAPI 백엔드(`backend/`) 간의 **공식 API 계약서(Contract)** 및 DB·계층 설계서입니다.
 >
-> **대상 시나리오**: `v2_nine_scenario` (공식 9개 시나리오 `C00`~`C05`, `M01`~`M03`, 확률 합 = `1.0` 기본 채택; 비교용 `v2_multilabel_converted9` 선택 지원)
+> **대상 시나리오**: `v2_nine_scenario` (공식 9개 시나리오 `C00~C05`, `M01~M03`, 확률 합 = `1.0` 기본 채택; 비교용 `v2_multilabel_converted9` 선택 지원)
 >
 > **기반 문서**: [PRD](../2-prd/PRD.md), [v2 통합 시나리오 명세서](FabCheck_v2_통합_시나리오_명세서.md), [기술 선택 기록](tech-choice.md)
 
@@ -151,7 +151,7 @@ backend/
 
 ### 4.3 Wafer Analysis — `GET /api/cases` 및 `GET /api/cases/{case_id}`
 
-- **`GET /api/cases`**: 쿼리 파라미터 `chamber`(`A`~`D`), `result`(`FAIL`|`PASS`), `split`(`train`|`val`|`test`), `predicted_scenario`(`C00`~`M03`), `search`(`case_id`/`wafer_id`/`lot_id`), `sort_by`(`case_id`|`NU_pct`|`entropy_bits`|`top_probability`|`gap_nm`), `sort_order`(`asc`|`desc`), `page`(기본 `1`), `page_size`(기본 `20`, 최대 `100`).
+- **`GET /api/cases`**: 쿼리 파라미터 `chamber`(`A~D`), `result`(`FAIL`|`PASS`), `split`(`train`|`val`|`test`), `predicted_scenario`(`C00~M03`), `search`(`case_id`/`wafer_id`/`lot_id`), `sort_by`(`case_id`|`NU_pct`|`entropy_bits`|`top_probability`|`gap_nm`), `sort_order`(`asc`|`desc`), `page`(기본 `1`), `page_size`(기본 `20`, 최대 `100`).
 - **`GET /api/cases/{case_id}` 응답 (정답 미포함)**:
 
 ```json
