@@ -1,23 +1,35 @@
 <div align="center">
 
-# ◉ FabCheck
+# <img src="frontend/public/icon-192.png" alt="FabCheck 로고" width="36" align="absmiddle" /> FabCheck
 
-**CVD 박막 두께 불균일의 원인을 좁히고 비용 대비 정보이득으로 다음 검사를 추천하는 시스템**
+**CVD 박막 불균일 원인 추정 및 비용 최적 검사 추천 시스템**
 
-![팀](https://img.shields.io/badge/X2-Team_13-594BEA) ![공정](https://img.shields.io/badge/CVD-SiO2-116C76) ![데이터](https://img.shields.io/badge/Data-Synthetic_v2.1-43546A) ![단계](https://img.shields.io/badge/Stage-v2.1_Verified-1F7A54) ![테스트](https://img.shields.io/badge/Tests-65_Py_%2B_26_UI-2B6CB0)
+상명대 청년취업사관학교 X2 · 프롬프트엔지니어링 13조
 
-상명대 청년취업사관학교 X2 · 프롬프트엔지니어링 13조 · B안
+`CVD SiO₂` · `합성 데이터 v2.1` · `Python 65 + UI 26 테스트 통과`
 
-[최종 `test` 성적표](docs/5-spec/final-test-report.md) · [공개 문헌 비교](docs/5-spec/public-literature-comparison.md) · [시연 PDF](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf) · [데이터 설명](data/README.md) · [협업 가이드](CONTRIBUTING.md)
+[**라이브 데모**](https://fabcheck-demo.vercel.app/) · [최종 `test` 성적표](docs/5-spec/final-test-report.md) · [공개 문헌 비교](docs/5-spec/public-literature-comparison.md) · [시연 PDF](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf) · [데이터](data/README.md) · [협업 가이드](CONTRIBUTING.md)
 
 </div>
 
-> **v2.1 최종 공식 `test`(360건, 1회 실행) 요약**
-> 9개 공식 시나리오(단일 6종 `C00~C05` + 복합 3쌍 `M01~M03`)에서 초기 AI(`95.56%`)에 비용 대비 정보이득(`IG_j / C_j`) 기반 순차 검사를 결합해 **최종 정확도 `98.24%`**(추가 검사 대상 `64.52% -> 95.70%`, `+31.18%p`), **무작위 대비 `38.93%` · 최저비용 대비 `18.84%` 비용 절감**(평균 `18.39만 원`)을 달성했다. 단, `vs 최대IG` 절감률은 `8.65%`로 사전 목표(`10%`) 대비 `1.35%p` 미달했으며, 모든 결과는 교육용 합성 데이터 기반이다.
+[![FabCheck 웹 서비스 실행 화면 — 클릭 시 라이브 데모로 이동](docs/4-ui/screenshots/landing.png)](https://fabcheck-demo.vercel.app/)
 
-**목차**
-[01 소개](#intro) · [02 작동 원리](#flow) · [03 로드맵](#roadmap) · [04 시스템 구조](#architecture) · [05 알고리즘](#algorithm)
-[06 화면과 API](#screens) · [07 검증 결과](#validation) · [08 역할](#roles) · [09 진행 현황](#status) · [10 자료와 실행](#start)
+<p align="center"><sub>합성 데이터(v2.1) 기반 공개 데모 — <a href="https://fabcheck-demo.vercel.app/">fabcheck-demo.vercel.app</a>에서 설치 없이 바로 체험할 수 있습니다.</sub></p>
+
+> [!NOTE]
+> **v2.1 최종 공식 `test` (360건, 단 1회 평가) 핵심 결과** — 교육용 합성 데이터 기준이며, 실제 생산라인 성능·절감 실적이 아닙니다.
+
+| 최종 정확도 (`test` 360건) | 추가 검사 대상 개선 | 무작위 대비 비용 절감 | 최저비용 · 최대IG 대비 |
+|:---:|:---:|:---:|:---:|
+| **`98.24%`**<br><sub>초기 AI `95.56%`</sub> | **`64.52% → 95.70%`**<br><sub>`+31.18%p` (93회)</sub> | **`38.93%`**<br><sub>평균 `18.39만 원`</sub> | **`18.84%` · `8.65%`**<br><sub>`vs 최대IG` 목표 `10%` 미달</sub> |
+
+<p align="center">
+  <strong>목차</strong> &nbsp;|&nbsp;
+  <a href="#intro">01 소개</a> · <a href="#flow">02 작동 원리</a> · <a href="#roadmap">03 로드맵</a> · <a href="#architecture">04 시스템 구조</a> · <a href="#algorithm">05 알고리즘</a><br>
+  <a href="#screens">06 화면과 API</a> · <a href="#validation">07 검증 결과</a> · <a href="#roles">08 역할</a> · <a href="#status">09 진행 현황</a> · <a href="#start">10 자료와 실행</a>
+</p>
+
+---
 
 <a id="intro"></a>
 
@@ -36,7 +48,12 @@ FabCheck는 검사 전 관측값(공정 기록 + 49점 웨이퍼맵)으로 9개 
 | 웹 서비스 통합 | FastAPI(17개 REST API + SQLite WAL + Vercel 공개 데모 모드) + React/TypeScript(랜딩페이지·워크스페이스 5화면·2D RBF/3D 웨이퍼 표면·방문자 안내) |
 | 품질·검증 체계 | 자동 평가 하네스(`val` 전용, `test` 하드 차단), 새 데이터 검증·격리 게이트, 개선 반복 루프, 공개 논문 8편 대조, 자동 테스트 **Python 65/65 · Frontend 26/26 통과** |
 
+**기술 스택** — `Python 3.13` · `NumPy` · `pandas` · `FastAPI` · `SQLite` · `React 19` · `TypeScript` · `Vite` · `Three.js` · `Recharts` · `Vitest` · `Playwright` · `Vercel`
+
+> [!IMPORTANT]
 > **적용 한계**: 본 시스템은 문헌·장비 사양서(`R0~R5`) 범위를 반영해 생성한 **교육용 합성 데이터**로 개발·검증했다. 실제 반도체 양산 장비의 진단 성능이나 비용 절감 실적으로 해석할 수 없으며, RF 정재파·음의 온도 민감도 등 모델 범위 밖 원인의 한계는 [공개 문헌 비교](docs/5-spec/public-literature-comparison.md)에 별도 기록했다.
+
+---
 
 <a id="flow"></a>
 
@@ -54,6 +71,8 @@ flowchart TD
 ```
 
 예를 들어 외곽 온도 센서가 낮게 기록됐더라도 외곽 가스 유량 편차나 복합 원인(`M02 = C01 + C02`)과 웨이퍼맵이 겹칠 수 있다. FabCheck는 고비용·장시간 온도 측정(`T01`, 190만 원)을 바로 수행하기 전에 저비용·단시간 검사(`T05` 5만 원, `T04` 20만 원, `T02` 35만 원)의 비용 대비 정보이득을 먼저 비교해 불필요한 장비 정지를 줄인다. `HOLD` 판정 시에는 확률을 유지하고 실제 소요 비용·시간만 누적한 뒤 잔여 후보에서 제외한다.
+
+---
 
 <a id="roadmap"></a>
 
@@ -95,6 +114,8 @@ flowchart TD
 
 </details>
 
+---
+
 <a id="architecture"></a>
 
 ## 04. 시스템 구조
@@ -109,6 +130,8 @@ flowchart TD
 </details>
 
 원인 정답은 학습과 평가에만 사용한다. 시뮬레이터가 미리 생성한 잠재 검사 결과(`test_outcomes.csv`)는 해당 검사를 선택한 뒤에만 분석 엔진에 전달한다.
+
+---
 
 <a id="algorithm"></a>
 
@@ -186,7 +209,8 @@ $$
 | `BUDGET_EXCEEDED` / `TIME_EXCEEDED` | 설정한 예산·시간 한도 안에서 할 수 있는 검사가 없음 | 미해결 |
 | `LIKELIHOOD_ZERO_ERROR` | 관찰 확률이 0인 결과 입력 | 오류 |
 
-### 5.5 계산 예시 (`V2CASE00730`)
+<details>
+<summary><strong>5.5 계산 예시 펼쳐 보기 — <code>V2CASE00730</code> 단계별 수치 추적</strong></summary>
 
 `val` 분할의 합성 사례 한 건을 기본 설정(`r = 1.0`, `θ = 0.90`)으로 따라간 결과다. 실제 원인은 `C02`(외곽 가스 유량 분배 저하)이며, 이 정답은 채점에만 쓰고 엔진에는 전달하지 않는다. 정보이득은 $IG^{\mathrm{readable}}$ 기준이다.
 
@@ -223,6 +247,8 @@ $$
 | D · FabCheck | `T05` → `T02` → `T01` | `230만 원` |
 
 이 사례에서는 D가 C보다 `5만 원` 더 들었다. 결국 `T01`이 필요했기 때문에 먼저 한 `T05`가 추가 비용이 됐다. 한 건의 결과는 전략의 우열을 뜻하지 않으며, 평균 성능은 [07. 성능 검증](#validation)에서 확인한다.
+
+</details>
 
 ### 5.6 비교 전략
 
@@ -288,43 +314,51 @@ $$
 
 </details>
 
+---
+
 <a id="screens"></a>
 
 ## 06. 웹 화면 및 백엔드 구현
 
-FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL, Vercel 공개 데모 모드 지원)와 React + TypeScript 프론트엔드(랜딩페이지 + 워크스페이스 5화면 + 예시 웨이퍼 방문자 안내)를 구현·연동했다. 실제 사용 흐름 시연 캡처는 [FabCheck_서비스_시연_V2CASE00730.pdf](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf)에서 확인할 수 있다.
+FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL, [Vercel 공개 데모](https://fabcheck-demo.vercel.app/) 지원)와 React + TypeScript 프론트엔드(랜딩페이지 + 워크스페이스 5화면 + 예시 웨이퍼 방문자 안내)를 구현·연동했다. 실제 사용 흐름 시연 캡처는 [FabCheck_서비스_시연_V2CASE00730.pdf](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf)에서 확인할 수 있다.
 
 | 화면 | 구현된 주요 기능 |
 |---|---|
 | **Landing (`/`)** | 3D 웨이퍼 표면 히어로, 동일 분포·상이 원인 비교, `V2CASE00730` 단계별 작동 체험 및 전략 비용 비교 |
-| **Dashboard** | 챔버·로트별 불량 추이, 규격(평균 `97~103 nm`, `NU ≤ 3%`) 이탈 요약, 필터링, 예시 웨이퍼 방문자 안내 진입 |
+| **Dashboard** | 전체 웨이퍼·불량률·평균 불균일도(`NU 기준 ≤ 3%`)·센서 결측률 요약, 챔버별 불량률, AI 예측 분포, 로트 추이, 분할 필터링, 예시 웨이퍼 방문자 안내 진입 |
 | **Wafer Analysis** | 49점 웨이퍼맵, **RBF 보간 2D 연속 두께 분포도 및 3D 두께 표면**, 반경별 평균·방위각 편차 확인, 신규 웨이퍼 직접 추론 |
-| **Troubleshooting** | 9-시나리오 초기 확률, `IG_j / C_j` 추천 순위, 결과(`NORMAL`/`ABNORMAL`/`HOLD`) 입력 및 사전 프리뷰(`preview-step`), 베이즈 갱신·세션 저장·CSV/Markdown 내보내기 |
+| **Troubleshooting** | 9-시나리오 초기 확률, `IG_j / C_j` 추천 순위, 결과(`NORMAL`/`ABNORMAL`/`HOLD`) 입력 및 사전 프리뷰(`preview-step`), 베이즈 갱신·세션 저장(공개 데모에서는 브라우저 `localStorage` 최근 50건)·CSV/Markdown 내보내기 |
 | **Performance** | `val` 360건 4대 전략(A~D) **자동 계산 및 결론 요약**(추가 검사 대상 비용·전체 상세 수치), 정지 손실 단가(`r`) 민감도 차트 |
-| **Settings** | 검사 직접비·소요시간·정지시간, 정지 손실 단가(`r`), 종료 신뢰도(`θ`), 예산/시간 상한 설정 및 영속화 (공개 데모 모드에서는 브라우저 내 임시 저장) |
+| **Settings** | 검사 직접비·소요시간·정지시간, 정지 손실 단가(`r`), 종료 신뢰도(`θ`), 예산/시간 상한 설정 및 영속화 (공개 데모 모드에서는 읽기 전용) |
 
 ### 6.1 주요 실행 화면
 
-> 아래 캡처는 로컬 백엔드·프론트엔드(`v2.1` 합성 데이터, `V2CASE00730` 및 `val` 360건 기준) 실행 화면이다.
+> 아래 캡처는 로컬 실행 및 [공개 데모](https://fabcheck-demo.vercel.app/) 화면이다(`v2.1` 합성 데이터, `V2CASE00730` 및 `val` 360건 기준). **Landing (`/`)** 화면은 문서 최상단 대표 배너에 배치했다.
 
 ![FabCheck Troubleshooting 실행 화면 — V2CASE00730 1단계 검사 후 베이즈 갱신 및 T02 추천](docs/4-ui/screenshots/troubleshooting.png)
 
 <details>
-<summary>전체 실행 화면 더 보기 (Landing · Dashboard · Wafer 2D/3D · Performance)</summary>
-
-| Landing (`/`) | Dashboard (`/dashboard`) |
-|---|---|
-| ![FabCheck Landing 실행 화면](docs/4-ui/screenshots/landing.png) | ![FabCheck Dashboard 실행 화면](docs/4-ui/screenshots/dashboard.png) |
+<summary>나머지 실행 화면 더 보기 (Wafer 2D/3D · Dashboard · Performance · Settings)</summary>
 
 | Wafer Analysis — 2D RBF 분포도 (`V2CASE00730`) | Wafer Analysis — 3D 두께 표면 (`V2CASE00730`) |
 |---|---|
 | ![FabCheck Wafer Analysis 2D 실행 화면](docs/4-ui/screenshots/wafer-analysis-2d.png) | ![FabCheck Wafer Analysis 3D 실행 화면](docs/4-ui/screenshots/wafer-analysis-3d.png) |
 
+**Dashboard (`/dashboard`) — 전체 1,800장 요약 · 챔버별 불량률 · 로트 추이**
+
+![FabCheck Dashboard 실행 화면](docs/4-ui/screenshots/dashboard.png)
+
 **Performance (`/performance`) — `val` 360건 4대 전략 비교 및 정지 손실 단가(`r`) 민감도**
 
 ![FabCheck Performance 실행 화면](docs/4-ui/screenshots/performance.png)
 
+**Settings (`/settings`) — 검사 단가·정지시간 및 진단 종료 기준 (공개 데모 읽기 전용)**
+
+![FabCheck Settings 실행 화면](docs/4-ui/screenshots/settings.png)
+
 </details>
+
+---
 
 <a id="validation"></a>
 
@@ -359,6 +393,8 @@ FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL, V
 | **새 데이터 게이트 & v2.2 3,000건 확장** | 신규 합성 `+1,200건`(`seed=20260501`, `v2.1 test` 미재사용) 게이트 `ACCEPTED` → `train 1,980건` 확장 시 하네스 `REJECTED`(`C05/M01` 회귀) → 독립 Holdout 300건에서도 v2.1 우세 확인(표본 포화 및 하네스 방어 입증) | [v22-data-expansion-report.md](docs/5-spec/v22-data-expansion-report.md) |
 | **실제 공개 논문 8편 비교** | 일치 3건(샤워헤드 불화물층·압력 `1.3–2.2 Torr`·광학 SE 외곽 편향), **불일치·오진 2건**(RF 정재파·음의 온도 민감도, 공식 모델 직접 프로브 확인), 부분 일치 1건, 비교 불가 2건(배치 LPCVD·대면적 열처짐). 합성 수치와 미합산 | [public-literature-comparison.md](docs/5-spec/public-literature-comparison.md) |
 
+---
+
 <a id="roles"></a>
 
 ## 08. 역할 분담
@@ -369,19 +405,23 @@ FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL, V
 | UI·프론트엔드 통합 | React 랜딩페이지·워크스페이스 5화면·방문자 안내 구현, 2D RBF·3D 웨이퍼 표면, 공개 데모·Vercel 배포 설정, UI 검증 | `frontend/`, `backend/demo.py`, `backend/routers/sessions.py`, `vercel.json` |
 | 공통 | `AGENTS.md` 기반 GitHub Flow 리뷰·병합, 최종 `test` 동결 검증 및 발표 | `docs/6-present/`, `README.md`, `logs/run-log.md` |
 
+---
+
 <a id="status"></a>
 
 ## 09. 진행 현황
 
 - [x] 초기 합성 데이터(v1 10,000장 / 1,440건) 및 HTML 시제품 구축
-- [x] 문헌·장비 사양서(`R0~R6`) 기반 공정·원인·검사 설계 확정 ([01-process.md](docs/5-spec/01-process.md))
+- [x] 문헌·장비 사양서(`R0~R5`) 및 비용·우도 가정(`R6`) 기반 공정·원인·검사 설계 확정 ([01-process.md](docs/5-spec/01-process.md))
 - [x] 현실화 v2.1 합성 데이터(`1,800건`, 단일 6종 + 복합 3쌍, 15% 결측, `HOLD 3%`) 구축
 - [x] 9-시나리오 직접 분류·확률 보정 모델 및 `IG_j / C_j` 추천·베이즈 갱신 엔진 구현
 - [x] FastAPI 백엔드(17개 API + SQLite WAL + 공개 데모 모드) 및 React 프론트엔드(랜딩 + 5화면 · 2D/3D 웨이퍼 · 방문자 안내 · Performance 자동 분석) 통합
 - [x] 6단계 심층 벤치마크 · 20-시드 고결측/우도 오차 강건성 · Exact DP 오프라인 비교 구현
 - [x] 자동 평가 하네스 · 새 데이터 검증/격리 게이트 · 개선 반복 루프 · 공개 논문 8편 비교 완료
 - [x] v2.1 최종 공식 `test`(360건) 단 1회 평가 마감 및 v2.2 `+1,200건`(총 3,000건) 확장 검증 완료
-- [ ] (선택 · 클라우드 상시 배포 시) `backend/db.py` PostgreSQL(`DATABASE_URL`) 연결
+- [x] Vercel 공개 데모 배포([fabcheck-demo.vercel.app](https://fabcheck-demo.vercel.app/)) 및 브라우저 로컬 세션 저장 구현
+
+---
 
 <a id="start"></a>
 
@@ -397,6 +437,8 @@ FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL, V
 | `prototype/` · `data/` | [초기 HTML 시제품](prototype/FabCheck.html) · [기획안 모아보기](prototype/FabCheck_기획안.html) · [변수와 판정 기준](data/README.md) · [샘플 200장](data/sample/wafers.csv) |
 
 ### 10.1 v2 파이프라인 재현 및 전체 테스트 (Python 65개 · Frontend 26개)
+
+> Windows(PowerShell) 환경에서는 아래 `python3` 대신 `python`을 사용한다.
 
 ```sh
 # 0) Python 의존성 설치 (Python 3.13 검증, 가상환경 권장)
@@ -419,9 +461,9 @@ python3 scripts/evaluate_stage6_benchmark.py --split val
 python3 scripts/evaluate_stage6_robustness.py --split val --n-missing-seeds 20
 ```
 
-### 10.2 웹 서비스 로컬 실행 (FastAPI + React)
+### 10.2 웹 서비스 실행 (공개 데모 · 로컬 실행)
 
-로컬 실행 시 기본 SQLite를 사용하므로 별도 환경변수 없이 바로 기동할 수 있다. 외부 키나 DB 주소(`DATABASE_URL`)가 필요한 경우 [.env.example](.env.example)을 `.env.local`로 복사해 직접 입력한다(`.env.local`은 `.gitignore` 대상).
+설치 없이 바로 체험하려면 [공개 데모(fabcheck-demo.vercel.app)](https://fabcheck-demo.vercel.app/)를 이용할 수 있다. 로컬 실행 시 기본 SQLite를 사용하므로 별도 환경변수 없이 바로 기동할 수 있으며, 외부 키나 DB 주소(`DATABASE_URL`)가 필요한 경우 [.env.example](.env.example)을 `.env.local`로 복사해 직접 입력한다(`.env.local`은 `.gitignore` 대상).
 
 ```sh
 # 백엔드 실행 (http://127.0.0.1:8000, Swagger: /docs)

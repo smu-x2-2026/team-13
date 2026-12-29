@@ -6,7 +6,7 @@
 
 먼저 wafers.csv에서 로트별 gap_nm과 NU_pct의 추이를 챔버별로 그려 본다. 이상이 나타난 전후로 장비 기록을 비교하고 points.csv에서 같은 wafer_id를 찾아 x_mm, y_mm 좌표에 두께를 색으로 표시한다. 같은 챔버의 정상 웨이퍼와 색상 범위를 맞춰 비교한다.
 
-- wafers.csv는 한 행이 웨이퍼 한 장이다. wafer_id는 고유 번호, lot_id는 생산 로트, slot은 로트 내 순번(1~25), start_time은 가상 공정 시작 시각, chamber는 장비 챔버(A~D)다. 로트 하나는 같은 챔버에서 처리한다.
+- wafers.csv는 한 행이 웨이퍼 한 장이다. wafer_id는 고유 번호, lot_id는 생산 로트, slot은 로트 내 순번(`1~25`), start_time은 가상 공정 시작 시각, chamber는 장비 챔버(`A~D`)다. 로트 하나는 같은 챔버에서 처리한다.
 - temp_center_C, temp_edge_C는 중심부와 가장자리 온도 센서값(°C), total_flow_sccm은 총 가스 유량(sccm), edge_flow_pct는 총 유량 중 외곽 공급 비율(%), pressure_Torr는 챔버 압력(Torr), time_s는 증착 시간(s)이다. 외곽 유량(sccm)은 총 유량(sccm)에 외곽 공급 비율(%)을 100으로 나눈 값을 곱한다.
 - points.csv는 한 행이 측정 지점 하나다. point_id는 웨이퍼 내 지점 번호, radius_mm은 중심에서의 거리(mm), x_mm과 y_mm은 중심 기준 좌표(mm), thickness_nm은 막 두께(nm)다. 반경 0, 35, 70, 105, 140 mm에 각각 1, 8, 8, 16, 16개 지점이 있다. 반경 140 mm를 가장자리로 정의한다.
 - mean_nm은 49점의 단순평균(면적 가중 없음), center_nm은 중심 1점, edge_mean_nm은 가장자리 16점의 평균이다. gap_nm은 중심 두께에서 가장자리 평균을 뺀 값이다. 양수이면 중심이 더 두껍다.

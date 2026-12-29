@@ -1,6 +1,6 @@
 # FabCheck 팀 협업 가이드
 
-[프로젝트 소개](README_FabCheck.md) · [AI 작업 지침](AGENTS.md) · [Issues](https://github.com/smu-x2-2026/team-13/issues) · [Pull requests](https://github.com/smu-x2-2026/team-13/pulls)
+[프로젝트 소개](README.md) · [AI 작업 지침](AGENTS.md) · [Issues](https://github.com/smu-x2-2026/team-13/issues) · [Pull requests](https://github.com/smu-x2-2026/team-13/pulls)
 
 **Issue 하나 → 작업 브랜치 하나 → PR 하나 → 팀원 1명 이상 승인 → 병합 → 브랜치 정리**
 
