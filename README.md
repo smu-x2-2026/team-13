@@ -4,7 +4,7 @@
 
 **CVD 박막 두께 불균일의 원인을 좁히고 비용 대비 정보이득으로 다음 검사를 추천하는 시스템**
 
-![팀](https://img.shields.io/badge/X2-Team_13-594BEA) ![공정](https://img.shields.io/badge/CVD-SiO2-116C76) ![데이터](https://img.shields.io/badge/Data-Synthetic_v2.1-43546A) ![단계](https://img.shields.io/badge/Stage-v2.1_Verified-1F7A54) ![테스트](https://img.shields.io/badge/Tests-63_Passing-2B6CB0)
+![팀](https://img.shields.io/badge/X2-Team_13-594BEA) ![공정](https://img.shields.io/badge/CVD-SiO2-116C76) ![데이터](https://img.shields.io/badge/Data-Synthetic_v2.1-43546A) ![단계](https://img.shields.io/badge/Stage-v2.1_Verified-1F7A54) ![테스트](https://img.shields.io/badge/Tests-65_Py_%2B_26_UI-2B6CB0)
 
 상명대 청년취업사관학교 X2 · 프롬프트엔지니어링 13조 · B안
 
@@ -33,8 +33,8 @@ FabCheck는 검사 전 관측값(공정 기록 + 49점 웨이퍼맵)으로 9개 
 | 합성 데이터 (v2.1) | 1,800건(독립 `run_group_id` 300개, `train 1,080 / val 360 / test 360`), 센서 15% 결측·드리프트·`HOLD 3%` 반영 ([v2 명세서](docs/5-spec/FabCheck_v2_통합_시나리오_명세서.md)) |
 | AI 초기 확률 모델 | 68피처(32 관측·결측 + 36 물리 교호작용) L2 다항 로지스틱 회귀 + `val` Temperature Scaling(`T=0.25`), 9개 확률 합 `= 1.0` |
 | 검사 추천·베이즈 엔진 | `IG_j / C_j` 순차 추천, Noisy-OR 복합 우도표, 직접비·정지손실 분리, `HOLD` 확률 유지 및 비용 누적, `q_j(y)=0` 모순 차단 |
-| 웹 서비스 통합 | FastAPI(17개 REST API + SQLite WAL 영속 계층) + React/TypeScript 5화면(RBF 보간 웨이퍼 분포도 포함) |
-| 품질·검증 체계 | 자동 평가 하네스(`val` 전용, `test` 하드 차단), 새 데이터 검증·격리 게이트, 개선 반복 루프, 공개 논문 8편 대조, 자동 테스트 **63/63 통과** |
+| 웹 서비스 통합 | FastAPI(17개 REST API + SQLite WAL + Vercel 공개 데모 모드) + React/TypeScript(랜딩페이지·워크스페이스 5화면·2D RBF/3D 웨이퍼 표면·방문자 안내) |
+| 품질·검증 체계 | 자동 평가 하네스(`val` 전용, `test` 하드 차단), 새 데이터 검증·격리 게이트, 개선 반복 루프, 공개 논문 8편 대조, 자동 테스트 **Python 65/65 · Frontend 26/26 통과** |
 
 > **적용 한계**: 본 시스템은 문헌·장비 사양서(`R0~R5`) 범위를 반영해 생성한 **교육용 합성 데이터**로 개발·검증했다. 실제 반도체 양산 장비의 진단 성능이나 비용 절감 실적으로 해석할 수 없으며, RF 정재파·음의 온도 민감도 등 모델 범위 밖 원인의 한계는 [공개 문헌 비교](docs/5-spec/public-literature-comparison.md)에 별도 기록했다.
 
@@ -67,7 +67,7 @@ flowchart TD
 | ② 데이터 구축 및 전처리 | [generate_fabcheck_data_v2.py](scripts/generate_fabcheck_data_v2.py) (`1,800건`, 누수 차단 분할) | 25% | 완료 |
 | ③ AI 불량 원인 분석 | [train_nine_scenario_model_v2.py](scripts/train_nine_scenario_model_v2.py) (9-시나리오 보정 모델) | 15% | 완료 |
 | ④ 추가 검사 비용 최적화 | [recommendation_engine.py](scripts/recommendation_engine.py) (`IG_j / C_j` 추천·베이즈 갱신) | 20% | 완료 |
-| ⑤ 웹 프로그램 구현 및 통합 | `backend/` (FastAPI 17 API) · `frontend/` (React 5화면 + RBF 웨이퍼맵) | 15% | 완료 |
+| ⑤ 웹 프로그램 구현 및 통합 | `backend/` (FastAPI 17 API · 공개 데모) · `frontend/` (랜딩 + 5화면 · 2D/3D 웨이퍼 · 방문자 안내) | 15% | 완료 |
 | ⑥ 시뮬레이션 · 강건성 · 최종 검증 | [final-test-report.md](docs/5-spec/final-test-report.md) · [public-literature-comparison.md](docs/5-spec/public-literature-comparison.md) · [시연 PDF](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf) | 10% | 완료 |
 
 <a id="phase-one"></a>
@@ -90,7 +90,7 @@ flowchart TD
 - **② 데이터 구축**: `run_group_id`·`lot_id` 단위로 `train(1,080) / val(360) / test(360)` 무중복 분할, 챔버 A~D 균등 배정(ID-only 누수 점검 정확도 `0.1333` = 무작위), 공정 센서 9종 15% 결측·드리프트 및 `HOLD 3%` 반영.
 - **③ AI 모델**: `train` 전용 전처리(`SensorImputer`, `Standardizer`, 68피처 물리 교호작용) + `val` 모델 비교로 직접 9-시나리오 L2 로지스틱 회귀(`T=0.25`)를 최종 선정(멀티라벨 변환 방식 대비 `val` Log-Loss `0.2032 -> 0.0529`).
 - **④ 검사 추천 엔진**: `IG_j / C_j` 순차 추천, Noisy-OR 복합 우도표, 직접비·정지손실·소요시간·정지시간 분리 집계, `HOLD` 선택 인자(`hold_rate`) 지원.
-- **⑤ 웹 통합**: FastAPI 3계층(17개 REST API, SQLite WAL 세션 영속화, `test` 분할 API 잠금) + React 5화면(실시간 시뮬레이션, 세션 프리뷰, RBF 웨이퍼 분포도).
+- **⑤ 웹 통합**: FastAPI 3계층(17개 REST API, SQLite WAL 세션 영속화, `test` 분할 API 잠금, Vercel 공개 데모 모드) + React 프론트엔드(랜딩페이지, 워크스페이스 5화면, 2D RBF·3D 웨이퍼 표면, 방문자 안내, Performance 자동 계산·결론 요약).
 - **⑥ 심층 검증**: 6단계 벤치마크 + 20-시드 고결측/우도 오차 강건성 + Exact DP 오프라인 비교 + 자동 평가 하네스 + 새 데이터 검증·격리 게이트 + 개선 반복 루프 + 공개 논문 8편 대조 + 최종 `test` 360건 1회 공식 평가 마감.
 
 </details>
@@ -292,16 +292,16 @@ $$
 
 ## 06. 웹 화면 및 백엔드 구현
 
-FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL)와 React + TypeScript 프론트엔드(랜딩페이지 + 워크스페이스 5화면)를 구현·연동했다. 실제 사용 흐름 시연 캡처는 [FabCheck_서비스_시연_V2CASE00730.pdf](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf)에서 확인할 수 있다.
+FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL, Vercel 공개 데모 모드 지원)와 React + TypeScript 프론트엔드(랜딩페이지 + 워크스페이스 5화면 + 예시 웨이퍼 방문자 안내)를 구현·연동했다. 실제 사용 흐름 시연 캡처는 [FabCheck_서비스_시연_V2CASE00730.pdf](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf)에서 확인할 수 있다.
 
 | 화면 | 구현된 주요 기능 |
 |---|---|
 | **Landing (`/`)** | 3D 웨이퍼 표면 히어로, 동일 분포·상이 원인 비교, `V2CASE00730` 단계별 작동 체험 및 전략 비용 비교 |
-| **Dashboard** | 챔버·로트별 불량 추이, 규격(평균 `97~103 nm`, `NU ≤ 3%`) 이탈 요약, 필터링 |
-| **Wafer Analysis** | 49점 웨이퍼맵, **RBF 보간 2D 연속 두께 분포도 및 3D 두께 표면**, 반경별 평균·방위각 편차 확인 |
-| **Troubleshooting** | 9-시나리오 초기 확률, `IG_j / C_j` 추천 순위, 결과(`NORMAL`/`ABNORMAL`/`HOLD`) 입력 및 사전 프리뷰(`preview-step`), 베이즈 갱신·세션 저장·CSV 내보내기 |
-| **Performance** | 동일 사례(`val`) 기반 4대 전략(A~D) 비용·시간·정확도 비교, 분당 정지 손실(`r`) 민감도 차트 |
-| **Settings** | 검사 직접비·소요시간·정지시간, 정지 손실 단가(`r`), 종료 신뢰도(`θ`), 예산/시간 상한 설정 및 영속화 |
+| **Dashboard** | 챔버·로트별 불량 추이, 규격(평균 `97~103 nm`, `NU ≤ 3%`) 이탈 요약, 필터링, 예시 웨이퍼 방문자 안내 진입 |
+| **Wafer Analysis** | 49점 웨이퍼맵, **RBF 보간 2D 연속 두께 분포도 및 3D 두께 표면**, 반경별 평균·방위각 편차 확인, 신규 웨이퍼 직접 추론 |
+| **Troubleshooting** | 9-시나리오 초기 확률, `IG_j / C_j` 추천 순위, 결과(`NORMAL`/`ABNORMAL`/`HOLD`) 입력 및 사전 프리뷰(`preview-step`), 베이즈 갱신·세션 저장·CSV/Markdown 내보내기 |
+| **Performance** | `val` 360건 4대 전략(A~D) **자동 계산 및 결론 요약**(추가 검사 대상 비용·전체 상세 수치), 정지 손실 단가(`r`) 민감도 차트 |
+| **Settings** | 검사 직접비·소요시간·정지시간, 정지 손실 단가(`r`), 종료 신뢰도(`θ`), 예산/시간 상한 설정 및 영속화 (공개 데모 모드에서는 브라우저 내 임시 저장) |
 
 ### 6.1 주요 실행 화면
 
@@ -343,7 +343,7 @@ FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL)�
 | **D · FabCheck (공식)** | **`18.39만 원`** (`9.98 / 8.42`) | `0.18회` | **`98.24%`** | **`96.67%`** | `1.85%` | **`95.70%`** | 기준(D) |
 | **E · Exact DP (오프라인)** | `18.25만 원` | `0.17회` | `98.24%` | `96.67%` | `1.85%` | `95.70%` | 추가 절감 `0.81%` (85/93 동일) |
 
-- **사전 등록 3대 기준 판정 (`2 PASS / 1 FAIL`)**:
+- **사전 등록 3대 기준 판정 (`2 PASS / 1 FAIL`)** *(아래 목표치는 외부 문헌 기준이 아닌 실험 전 팀 내부 설정 합격선)*:
   - 최대 IG(C) 대비 정확도 저하폭 `≤ 1.0%p` → **`+0.00%p` (PASS)**
   - 무작위(A) 대비 비용 절감률 `≥ 30.0%` → **`38.93%` (PASS, 95% CI `+5.50~+18.21만 원`)**
   - 최대 IG(C) 대비 비용 절감률 `≥ 10.0%` → **`8.65%` (FAIL, `1.35%p` 미달)** — `V2CASE00271`(`+310만 원`, 저비용 선확인 중 `T05:HOLD` 중첩) 등 단일 극단 사례 영향. 단, `r ∈ [0.5, 5.0]`·`θ ∈ [0.85, 0.95]` 전 구간에서 순위 역전은 `0건`이었으며, 최저비용(B) 대비 검사 발생 93회 중 패배는 `0.0%`였다.
@@ -366,7 +366,7 @@ FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL)�
 | 담당 | 주 업무 | 주요 산출물 |
 |---|---|---|
 | 공정·데이터·AI·검증 | 문헌 조사(`R0~R6`), v2 합성 파이프라인, 9-시나리오 모델, `IG_j / C_j` 추천 엔진, FastAPI 백엔드, 6단계 벤치마크·강건성·하네스·문헌 비교 | `scripts/`, `backend/`, `tests/`, `docs/5-spec/` |
-| UI·프론트엔드 통합 | React 5화면 구현, 세션 프리뷰 워크플로우, RBF 보간 웨이퍼 분포도, UI 검증 | `frontend/`, `backend/routers/sessions.py` |
+| UI·프론트엔드 통합 | React 랜딩페이지·워크스페이스 5화면·방문자 안내 구현, 2D RBF·3D 웨이퍼 표면, 공개 데모·Vercel 배포 설정, UI 검증 | `frontend/`, `backend/demo.py`, `backend/routers/sessions.py`, `vercel.json` |
 | 공통 | `AGENTS.md` 기반 GitHub Flow 리뷰·병합, 최종 `test` 동결 검증 및 발표 | `docs/6-present/`, `README.md`, `logs/run-log.md` |
 
 <a id="status"></a>
@@ -377,7 +377,7 @@ FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL)�
 - [x] 문헌·장비 사양서(`R0~R6`) 기반 공정·원인·검사 설계 확정 ([01-process.md](docs/5-spec/01-process.md))
 - [x] 현실화 v2.1 합성 데이터(`1,800건`, 단일 6종 + 복합 3쌍, 15% 결측, `HOLD 3%`) 구축
 - [x] 9-시나리오 직접 분류·확률 보정 모델 및 `IG_j / C_j` 추천·베이즈 갱신 엔진 구현
-- [x] FastAPI 백엔드(17개 API + SQLite WAL) 및 React 프론트엔드 5화면(RBF 웨이퍼맵 포함) 통합
+- [x] FastAPI 백엔드(17개 API + SQLite WAL + 공개 데모 모드) 및 React 프론트엔드(랜딩 + 5화면 · 2D/3D 웨이퍼 · 방문자 안내 · Performance 자동 분석) 통합
 - [x] 6단계 심층 벤치마크 · 20-시드 고결측/우도 오차 강건성 · Exact DP 오프라인 비교 구현
 - [x] 자동 평가 하네스 · 새 데이터 검증/격리 게이트 · 개선 반복 루프 · 공개 논문 8편 비교 완료
 - [x] v2.1 최종 공식 `test`(360건) 단 1회 평가 마감 및 v2.2 `+1,200건`(총 3,000건) 확장 검증 완료
@@ -393,10 +393,10 @@ FastAPI 백엔드([spec.md](docs/5-spec/spec.md), 17개 REST API + SQLite WAL)�
 | `docs/6-present/` | [서비스 시연 발표 PDF (`V2CASE00730`)](docs/6-present/FabCheck_서비스_시연_V2CASE00730.pdf) |
 | `logs/` | [하네스 개선 반복 및 실패 기록](logs/run-log.md) |
 | `scripts/` | [v2 데이터 생성](scripts/generate_fabcheck_data_v2.py) · [9-시나리오 모델 학습](scripts/train_nine_scenario_model_v2.py) · [검사 추천 엔진](scripts/recommendation_engine.py) · [6단계 벤치마크](scripts/evaluate_stage6_benchmark.py) · [강건성·Exact DP 검증](scripts/evaluate_stage6_robustness.py) · [평가 하네스](scripts/eval_harness.py) · [새 데이터 검증 게이트](scripts/ingest_new_data.py) · [개선 반복 루프](scripts/run_improvement_loop.py) · [v2.2 확장 실험](scripts/evaluate_v22_data_expansion.py) |
-| `backend/` · `frontend/` | [백엔드 가이드](backend/README.md) · React + Vite 프론트엔드(`frontend/`) |
+| `backend/` · `frontend/` | [백엔드 가이드](backend/README.md) · [프론트엔드 가이드](frontend/README.md) |
 | `prototype/` · `data/` | [초기 HTML 시제품](prototype/FabCheck.html) · [기획안 모아보기](prototype/FabCheck_기획안.html) · [변수와 판정 기준](data/README.md) · [샘플 200장](data/sample/wafers.csv) |
 
-### 10.1 v2 파이프라인 재현 및 전체 테스트 (63개)
+### 10.1 v2 파이프라인 재현 및 전체 테스트 (Python 65개 · Frontend 26개)
 
 ```sh
 # 0) Python 의존성 설치 (Python 3.13 검증, 가상환경 권장)
@@ -406,8 +406,9 @@ pip install -r requirements.txt
 python3 scripts/generate_fabcheck_data_v2.py
 python3 scripts/train_nine_scenario_model_v2.py
 
-# 2) 전체 자동 단위·통합 테스트 (63/63 통과)
+# 2) 전체 자동 단위·통합 테스트 (Python 65/65, Frontend 26/26 통과)
 python3 -m unittest discover -s tests -v
+npm --prefix frontend test
 
 # 3) val 기준 평가 하네스 및 의도적 나쁜 로직 탈락 검증 (test 접근 자동 차단)
 python3 scripts/eval_harness.py
