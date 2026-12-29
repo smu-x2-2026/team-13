@@ -54,7 +54,7 @@ it("links into the app and marks the page only while it is shown", async () => {
   const view = await open(false);
   const links = view.getAllByRole("link", { name: "웨이퍼 진단 시작하기" });
   expect(links.map((a) => a.getAttribute("href"))).toEqual(
-    Array(3).fill("/dashboard"),
+    Array(2).fill("/dashboard"),
   );
   expect(document.documentElement.className).toBe("landing-page");
   view.unmount();

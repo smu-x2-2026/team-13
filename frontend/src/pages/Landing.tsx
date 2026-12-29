@@ -3,7 +3,6 @@ import {
   Suspense,
   useEffect,
   useLayoutEffect,
-  useRef,
   useState,
   type MouseEvent,
 } from "react";
@@ -45,8 +44,6 @@ export default function Landing() {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
   );
   const [scrolled, setScrolled] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
-  const cta = useRef<HTMLAnchorElement>(null);
 
   // Smooth scrolling belongs to this page only.
   useLayoutEffect(() => {
@@ -90,14 +87,6 @@ export default function Landing() {
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, []);
-  useEffect(() => {
-    if (!cta.current) return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setPastHero(!entry.isIntersecting),
-    );
-    observer.observe(cta.current);
-    return () => observer.disconnect();
-  }, []);
 
   return (
     <div className={"landing" + (reduce ? " reduce" : "")}>
@@ -106,10 +95,7 @@ export default function Landing() {
           <a href="#hero" onClick={jump} aria-label="FabCheck 맨 위로">
             <BrandLockup size={36} variant="badge" />
           </a>
-          <Link
-            className={"btn primary" + (pastHero ? " show" : "")}
-            to={start}
-          >
+          <Link className="btn primary" to={start}>
             웨이퍼 진단 시작하기
           </Link>
         </div>
@@ -127,9 +113,6 @@ export default function Landing() {
                 <br />
                 검사 우선순위를 추천합니다
               </h1>
-              <Link ref={cta} className="btn primary" to={start}>
-                웨이퍼 진단 시작하기
-              </Link>
             </div>
             <div className="hero-figure">
               <Suspense
@@ -170,10 +153,17 @@ export default function Landing() {
         </section>
         <section className="cta">
           <div className="wrap">
-            <h2>직접 분석해 보세요.</h2>
-            <Link className="btn primary" to={start}>
-              웨이퍼 진단 시작하기
-            </Link>
+            <div className="cta-card">
+              <h2>어떤 검사부터 해야 할까요?</h2>
+              <p>
+                웨이퍼를 고르면 원인 확률을 계산하고
+                <br />
+                비용 대비 정보가 많은 검사부터 추천합니다.
+              </p>
+              <Link className="btn primary" to={start}>
+                웨이퍼 진단 시작하기
+              </Link>
+            </div>
           </div>
         </section>
       </main>
