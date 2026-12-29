@@ -103,7 +103,7 @@ try {
   assert.equal(await overlay.count(), 49);
   assert.equal(await p.locator(".prob").count(), 9);
   assert.equal(await p.locator(".deviations dd").count(), 3);
-  const modelSelect = p.getByLabel("추론 모델");
+  const modelSelect = p.getByLabel("원인 추정 모델");
   const detailPath = "/api/cases/V2CASE00223";
   const fetchConverted = p.waitForResponse((response) => {
     const url = new URL(response.url());
@@ -182,7 +182,9 @@ try {
     changed.status,
     changed.stop_reason,
   );
-  await p.getByRole("button", { name: "1. 유량 검증 T02 · 판독 보류" }).waitFor();
+  await p
+    .getByRole("button", { name: "1. 유량 검증 T02 · 판독 보류" })
+    .waitFor();
   await p.getByRole("button", { name: "2. 온도 측정 T01 · 이상" }).waitFor();
   await p.screenshot({ path: ".local/session.png" });
   await p.reload();
@@ -220,18 +222,39 @@ try {
   );
   assert.equal(normal.history[0].outcome, "NORMAL");
   console.log("NORMAL", normal.current_probs);
-  await link("Performance");
-  const sim = await result("/api/simulate", () => click("4대 전략 실행"));
+  const firstSensitivity = p.waitForResponse(
+    (r) => new URL(r.url()).pathname === "/api/simulate/sensitivity",
+    { timeout: 240000 },
+  );
+  const sim = await result("/api/simulate", () => link("Performance"));
   assert.equal(sim.split, "val");
   assert.equal(sim.n_cases, 360);
   assert.equal(Object.keys(sim.strategies).length, 4);
   console.log(sim.split, sim.n_cases, sim.fabcheck_cost_savings_pct);
-  await p.getByText(/전략별 평균 성과/).waitFor();
-  const sen = await result("/api/simulate/sensitivity", () =>
-    click("민감도 분석 실행"),
-  );
+  await p
+    .getByRole("heading", { name: /^FabCheck의 평균 총비용이 무작위/ })
+    .waitFor();
+  assert.equal(await p.locator(".costs > div").count(), 4);
+  await p.getByText("자세한 수치 보기").click();
+  assert.equal(await p.locator("tbody tr").count(), 4);
+  await p.locator("details .recharts-bar-rectangle").first().waitFor();
+  const sen = await (await firstSensitivity).json();
   assert.equal(sen.split, "val");
   assert.equal(sen.points.length, 5);
+  await p.getByText(/5가지 경우 모두 FabCheck/).waitFor();
+  await p.getByLabel("정지 손실 단가 (만 원/분)").fill("4, 1, 4");
+  const recalculated = await result("/api/simulate/sensitivity", () =>
+    click("다시 계산"),
+  );
+  assert.deepEqual(
+    recalculated.points.map((v) => v.downtime_rate_krw10k_per_min),
+    [1, 4],
+  );
+  const other = await result("/api/simulate", () =>
+    p.getByLabel("원인 추정 모델").selectOption("multilabel_converted9"),
+  );
+  assert.equal(other.model_key, "multilabel_converted9");
+  await p.getByText("원인별로 따로 추정한 뒤").waitFor();
   console.log("sensitivity", sen.points.length);
   await link("Wafer Analysis");
   await click("+ 신규 웨이퍼 추론");

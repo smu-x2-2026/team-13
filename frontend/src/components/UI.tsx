@@ -61,14 +61,13 @@ export function Models({
   onChange: (v: Model) => void;
 }) {
   return (
-    <select
-      aria-label="추론 모델"
-      value={value}
-      onChange={(e) => onChange(e.target.value as Model)}
-    >
-      <option value="direct_nine_scenario">9개 시나리오 직접 분류</option>
-      <option value="multilabel_converted9">멀티라벨 변환</option>
-    </select>
+    <label className="model">
+      원인 추정 모델
+      <select value={value} onChange={(e) => onChange(e.target.value as Model)}>
+        <option value="direct_nine_scenario">9개 시나리오 직접 분류</option>
+        <option value="multilabel_converted9">멀티라벨 변환</option>
+      </select>
+    </label>
   );
 }
 export function Probs({
