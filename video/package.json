@@ -1,0 +1,25 @@
+{
+  "name": "fabcheck-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Promo out/promo.mp4",
+    "record:demo": "node scripts/record-demo.mjs",
+    "music": "node scripts/make-music.mjs",
+    "render:demo": "remotion render src/index.ts Demo out/demo.mp4 --concurrency=1",
+    "types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.552",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "typescript": "~5.9.2"
+  }
+}
